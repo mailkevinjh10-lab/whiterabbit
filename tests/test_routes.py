@@ -51,10 +51,16 @@ class TestAuthRoutes:
         response = client.get('/auth/login')
         assert response.status_code == 200
     
-    def test_register_page(self, client):
-        """Test register page loads"""
+    def test_register_page_retired(self, client):
+        """Public account registration is retired.
+
+        docs/functional-operations.md: "Customers book as guests; public
+        registration and the legacy account booking routes remain retired."
+        The route still exists so Flask can emit a stable 404 instead of a
+        reverse-url NoBuildError, but it must not render a form.
+        """
         response = client.get('/auth/register')
-        assert response.status_code == 200
+        assert response.status_code == 404
     
     def test_login_logout_flow(self, client, sample_user):
         """Test login and logout"""
@@ -71,18 +77,21 @@ class TestAuthRoutes:
 
 
 class TestBookingRoutes:
-    """Tests for booking routes"""
-    
-    def test_booking_index(self, client):
-        """Test booking index page"""
+    """Legacy /booking/* blueprint is retired.
+
+    docs/functional-operations.md: guest checkout goes through /payment/*
+    (checkout/<package>, waiver/<package>, book-time/<package>). The account
+    booking blueprint is no longer registered. These assertions pin that
+    contract so a resurrected blueprint fails loudly.
+    """
+
+    def test_booking_index_retired(self, client):
         response = client.get('/booking/')
-        assert response.status_code == 200
-    
-    def test_new_booking_requires_auth(self, client):
-        """Test that new booking requires authentication"""
+        assert response.status_code == 404
+
+    def test_new_booking_retired(self, client):
         response = client.get('/booking/new')
-        # Should redirect to login
-        assert response.status_code == 302
+        assert response.status_code == 404
 
 
 class TestAdminRoutes:

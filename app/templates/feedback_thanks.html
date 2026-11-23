@@ -1,0 +1,42 @@
+{% extends 'public_base.html' %}
+{% from 'includes/public_macros.html' import eyebrow with context %}
+{% block page_title %}Thanks — Momentum Clips{% endblock %}
+{% block title %}Thanks — Momentum Clips{% endblock %}
+{% block page_content %}
+<header class="ap-intro">
+    <div>
+        {{ eyebrow('07','Received') }}
+        <h1>Thanks{% if entry.email %},<br>we'll be in touch{% else %}<br>for the time{% endif %}.</h1>
+    </div>
+    <p>
+        {% if entry.email %}
+            Reference <strong>FDB-{{ entry.id }}</strong>. Expect a human reply within a few working days.
+        {% else %}
+            Reference <strong>FDB-{{ entry.id }}</strong>. Noted and filed — the team reads these regularly.
+        {% endif %}
+    </p>
+</header>
+
+<div class="contact-layout">
+    <div class="contact-form" style="text-align:left">
+        <p class="ap-eyebrow">WHILE YOU'RE HERE</p>
+        <h2>Have a look around.</h2>
+        <p>If you haven't yet, take a look at what the gallery can tell you about a Momentum Clips session.</p>
+        <p>
+            <a class="exp-button" href="{{ url_for('main.gallery') }}">See the gallery <span aria-hidden="true">↗</span></a>
+            <a class="ap-text-link" style="margin-left:16px" href="{{ url_for('main.index') }}">Back home ↗</a>
+        </p>
+    </div>
+
+    <aside>
+        <div class="contact-line">
+            <p class="ap-eyebrow">YOUR RATING</p>
+            <p>You gave us {{ entry.rating }} / 5. {% if entry.rating >= 4 %}We'll bank that one.{% elif entry.rating == 3 %}Noted — tell us what would've bumped it up.{% else %}Fair call. Thanks for the honesty.{% endif %}</p>
+        </div>
+        <div class="contact-line">
+            <p class="ap-eyebrow">OR TALK TO US DIRECTLY</p>
+            <a href="mailto:{{ support_email }}">{{ support_email }}</a>
+        </div>
+    </aside>
+</div>
+{% endblock %}

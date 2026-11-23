@@ -1,0 +1,21 @@
+Welcome to Momentum Clips{% if first_name %}, {{ first_name }}{% endif %}.
+
+You're on the list. We'll send you a short note next week showing what
+a Momentum Clips session actually feels like -- the mountain, the gear,
+and what you walk away with. After that we only email when something is
+worth your attention: a new drop, a seasonal availability window, or an
+occasional question we'd love your opinion on.
+
+No weekly spam. No upsells dressed as news. Reply to any email to reach
+a human.
+
+Already know you want to film?
+
+  Packages:  {{ base_url|default('https://white-rabbit-zeta.vercel.app') }}/packages
+  Gallery:   {{ base_url|default('https://white-rabbit-zeta.vercel.app') }}/gallery
+  FAQ:       {{ base_url|default('https://white-rabbit-zeta.vercel.app') }}/faq
+
+--
+Momentum Clips, Bansko, Bulgaria
+You received this because you subscribed at momentumclips.com.
+Reply to this email to let us know if this isn't what you expected.

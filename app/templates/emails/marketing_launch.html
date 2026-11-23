@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Momentum Clips is live.</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: Helvetica, Arial, sans-serif; background-color: #f4f4f4;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; background-color: #ffffff;">
+        <tr>
+            <td style="background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%); padding: 40px 30px; text-align: center;">
+                <h1 style="color: #00D4FF; margin: 0; font-size: 28px; font-weight: 800;">MOMENTUM CLIPS</h1>
+                <p style="color: #ffffff; margin: 10px 0 0; font-size: 14px;">
+                    {{ season_tag|default('Season is open.') }}
+                </p>
+            </td>
+        </tr>
+
+        <tr>
+            <td style="padding: 30px;">
+                <h2 style="color: #0F172A; margin: 0 0 14px; font-size: 24px;">
+                    {{ headline|default("We're live. Bookings are open.") }}
+                </h2>
+                <p style="color: #4B5563; margin: 0 0 16px; font-size: 15px; line-height: 1.7;">
+                    {{ lede|default("Thanks for being on the list through the build. Momentum Clips is live and we're booking sessions on the Bansko slopes for this winter. The site, the packages, and the booking flow are all up at the link below.") }}
+                </p>
+
+                {% if offer %}
+                <div style="background: #FEF3C7; border: 1px solid #FDE68A; border-radius: 12px; padding: 16px 20px; margin: 10px 0 20px;">
+                    <p style="margin: 0 0 4px; color: #92400E; font-size: 14px; font-weight: 800;">Opening offer</p>
+                    <p style="margin: 0; color: #78350F; font-size: 14px; line-height: 1.6;">{{ offer }}</p>
+                </div>
+                {% endif %}
+
+                <div style="text-align: center; margin: 22px 0 10px;">
+                    <a href="{{ base_url|default('https://white-rabbit-zeta.vercel.app') }}/packages" style="display: inline-block; background: #00D4FF; color: #0F172A; padding: 13px 28px; text-decoration: none; border-radius: 10px; font-weight: 800; font-size: 15px;">
+                        Book a session
+                    </a>
+                </div>
+
+                <p style="color: #6B7280; margin: 24px 0 0; font-size: 13px; line-height: 1.7;">
+                    Not ready yet? Reply to this email with your rough window and we'll keep an eye on the weather for you.
+                </p>
+            </td>
+        </tr>
+
+        <tr>
+            <td style="background-color: #F9FAFB; padding: 22px 28px; text-align: center; border-top: 1px solid #E5E7EB;">
+                <p style="color: #6B7280; margin: 0; font-size: 13px;">
+                    Momentum Clips &middot; Bansko, Bulgaria
+                </p>
+                <p style="color: #9CA3AF; margin: 10px 0 0; font-size: 12px;">
+                    You subscribed at momentumclips.com. We'll keep these announcements rare.
+                </p>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

@@ -1,0 +1,22 @@
+Still thinking about Bansko?
+
+We don't want to be the inbox you dread. We noticed you haven't opened
+us in a while. No guilt trip here -- this is a quick "is Momentum Clips
+still useful to you?" check.
+
+If you're still curious about filming a session in Bansko (even just
+a "maybe next winter"), stick around. If not, no hard feelings -- the
+one-click unsubscribe link is below.
+
+Still interested:
+  {{ base_url|default('https://white-rabbit-zeta.vercel.app') }}/packages
+{% if unsubscribe_url %}
+Unsubscribe:
+  {{ unsubscribe_url }}
+{% endif %}
+
+If you reply with one sentence about why Momentum Clips didn't land,
+we'll owe you an answer and probably a free raw clip from this season.
+
+--
+Momentum Clips, Bansko, Bulgaria

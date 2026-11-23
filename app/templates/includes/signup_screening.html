@@ -1,0 +1,55 @@
+{#
+  Signup screening — four-question qualifying + segmenting block.
+  See docs/launch/screening-questions.md for the rationale behind each
+  question. All inputs are OPTIONAL; a signup that leaves them blank is
+  still a valid signup. The parent form must POST elsewhere and include
+  its own csrf_token input.
+#}
+<fieldset class="signup-screening" style="border:0; padding:0; margin:24px 0">
+    <legend class="ap-eyebrow" style="margin-bottom:12px">A FEW OPTIONAL QUESTIONS</legend>
+
+    <div>
+        <label for="screen-intent">What brings you here?</label>
+        <select id="screen-intent" name="screen_intent">
+            <option value="">—</option>
+            <option value="planning_trip">Planning a Bansko trip this season</option>
+            <option value="rider_curious">Snowboarder deciding whether to upgrade with a filmer</option>
+            <option value="camp_or_school">I run a snowboard camp / tour / school</option>
+            <option value="just_videos">Here for the videos — not planning to book</option>
+        </select>
+    </div>
+
+    <div>
+        <label for="screen-group">Who are you riding with?</label>
+        <select id="screen-group" name="screen_group">
+            <option value="">—</option>
+            <option value="solo">Solo</option>
+            <option value="pair">Partner / one friend</option>
+            <option value="small_crew">Small crew (3–5)</option>
+            <option value="group">Group / school (6+)</option>
+        </select>
+    </div>
+
+    <div>
+        <label for="screen-timing">How soon are you looking to film?</label>
+        <select id="screen-timing" name="screen_timing">
+            <option value="">—</option>
+            <option value="this_season">This season (next 3 months)</option>
+            <option value="next_season">Next season</option>
+            <option value="no_timeline">No fixed timeline — just curious</option>
+        </select>
+    </div>
+
+    <div>
+        <label for="screen-source">How did you hear about us?</label>
+        <select id="screen-source" name="screen_source">
+            <option value="">—</option>
+            <option value="instagram">Instagram</option>
+            <option value="tiktok">TikTok</option>
+            <option value="word_of_mouth">A friend / rider mentioned it</option>
+            <option value="search">Google / search</option>
+            <option value="local_bansko">Local — Bansko shop / school / resort</option>
+            <option value="other">Other</option>
+        </select>
+    </div>
+</fieldset>

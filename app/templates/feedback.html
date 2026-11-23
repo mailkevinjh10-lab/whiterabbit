@@ -1,0 +1,59 @@
+{% extends 'public_base.html' %}
+{% from 'includes/public_macros.html' import eyebrow with context %}
+{% block page_title %}Tell us what you think — Momentum Clips{% endblock %}
+{% block title %}Tell us what you think — Momentum Clips{% endblock %}
+{% block page_content %}
+<header class="ap-intro">
+    <div>
+        {{ eyebrow('07','Shape what we make next') }}
+        <h1>Tell us<br>what you think.</h1>
+    </div>
+    <p>Short, honest, anonymous if you want it. We read every one and reply when we can.</p>
+</header>
+
+<div class="contact-layout">
+    <form class="contact-form" method="post" action="{{ url_for('main.feedback') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <p class="ap-eyebrow">YOUR TAKE</p>
+        <h2>How are we doing so far?</h2>
+
+        <div>
+            <label for="feedback-rating">Rating (1 = rough, 5 = loved it)</label>
+            <select id="feedback-rating" name="rating" required>
+                {% set current = values.rating or '' %}
+                <option value="">Pick a number…</option>
+                {% for n in [1, 2, 3, 4, 5] %}
+                    <option value="{{ n }}"{% if current == n|string %} selected{% endif %}>{{ n }}</option>
+                {% endfor %}
+            </select>
+            {% if errors.rating %}<p class="ap-form-note" role="alert" style="color:#B91C1C">{{ errors.rating }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="feedback-text">What should we know?</label>
+            <textarea id="feedback-text" name="text" rows="6" minlength="10" maxlength="2000" required placeholder="What's working? What's missing? What would make this a hell-yes?">{{ values.text or '' }}</textarea>
+            {% if errors.text %}<p class="ap-form-note" role="alert" style="color:#B91C1C">{{ errors.text }}</p>{% endif %}
+        </div>
+
+        <div>
+            <label for="feedback-email">Email (optional — only if you want a reply)</label>
+            <input id="feedback-email" name="email" type="email" autocomplete="email" maxlength="200" value="{{ values.email or '' }}">
+            {% if errors.email %}<p class="ap-form-note" role="alert" style="color:#B91C1C">{{ errors.email }}</p>{% endif %}
+        </div>
+
+        <button class="exp-button" type="submit">Send feedback <span aria-hidden="true">↗</span></button>
+        <p class="ap-form-note">Anonymous unless you leave an email. We don't share it.</p>
+    </form>
+
+    <aside>
+        <div class="contact-line">
+            <p class="ap-eyebrow">PREFER EMAIL?</p>
+            <a href="mailto:{{ support_email }}?subject=Feedback">{{ support_email }}</a>
+        </div>
+        <div class="contact-line">
+            <p class="ap-eyebrow">WHY WE ASK</p>
+            <p>We're small and still figuring out what Momentum Clips should become. Honest input shapes the next build cycle more than any analytics dashboard.</p>
+        </div>
+    </aside>
+</div>
+{% endblock %}

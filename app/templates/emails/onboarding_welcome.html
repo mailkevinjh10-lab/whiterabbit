@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome to Momentum Clips</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: Helvetica, Arial, sans-serif; background-color: #f4f4f4;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="max-width: 600px; margin: 0 auto; background-color: #ffffff;">
+        <tr>
+            <td style="background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%); padding: 40px 30px; text-align: center;">
+                <h1 style="color: #00D4FF; margin: 0; font-size: 28px; font-weight: 800;">MOMENTUM CLIPS</h1>
+                <p style="color: #ffffff; margin: 10px 0 0; font-size: 14px;">Professional snowboard video, filmed in Bansko</p>
+            </td>
+        </tr>
+
+        <tr>
+            <td style="padding: 32px 30px 10px;">
+                <h2 style="color: #0F172A; margin: 0 0 14px; font-size: 22px;">Welcome{% if first_name %}, {{ first_name }}{% endif %}.</h2>
+                <p style="color: #4B5563; margin: 0 0 14px; font-size: 15px; line-height: 1.7;">
+                    You're on the list. We'll send you a short note next week showing what a Momentum Clips session actually feels like &mdash; the mountain, the gear, and what you walk away with. After that we only email when something is worth your attention: a new drop, a seasonal availability window, or an occasional question we'd love your opinion on.
+                </p>
+                <p style="color: #4B5563; margin: 0 0 20px; font-size: 15px; line-height: 1.7;">
+                    No weekly spam. No upsells dressed as news. Reply to any email to reach a human.
+                </p>
+            </td>
+        </tr>
+
+        <tr>
+            <td style="padding: 10px 30px 30px;">
+                <div style="background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; padding: 18px 20px;">
+                    <p style="margin: 0 0 6px; color: #0F172A; font-size: 14px; font-weight: 700;">Already know you want to film?</p>
+                    <p style="margin: 0; color: #4B5563; font-size: 13px; line-height: 1.6;">
+                        Pick a package, pay securely, sign the waiver, book your time slot. No account needed.
+                    </p>
+                    <div style="text-align: left; margin-top: 14px;">
+                        <a href="{{ base_url|default('https://white-rabbit-zeta.vercel.app') }}/packages" style="display: inline-block; background: #00D4FF; color: #0F172A; padding: 11px 20px; text-decoration: none; border-radius: 10px; font-weight: 800;">
+                            See packages
+                        </a>
+                        <a href="{{ base_url|default('https://white-rabbit-zeta.vercel.app') }}/gallery" style="display: inline-block; margin-left: 8px; color: #0F172A; padding: 11px 20px; text-decoration: none; border-radius: 10px; font-weight: 700; border: 1px solid #E5E7EB;">
+                            Watch a clip
+                        </a>
+                    </div>
+                </div>
+
+                <p style="color: #6B7280; margin: 22px 0 0; font-size: 12px; line-height: 1.6;">
+                    Questions? Reply to this email or visit the <a href="{{ base_url|default('https://white-rabbit-zeta.vercel.app') }}/faq" style="color: #00D4FF; text-decoration: none;">FAQ</a>.
+                </p>
+            </td>
+        </tr>
+
+        <tr>
+            <td style="background-color: #F9FAFB; padding: 22px 28px; text-align: center; border-top: 1px solid #E5E7EB;">
+                <p style="color: #6B7280; margin: 0; font-size: 13px;">
+                    Momentum Clips &middot; Bansko, Bulgaria
+                </p>
+                <p style="color: #9CA3AF; margin: 10px 0 0; font-size: 12px;">
+                    You received this because you subscribed at momentumclips.com. If this isn't what you expected, just reply to let us know.
+                </p>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

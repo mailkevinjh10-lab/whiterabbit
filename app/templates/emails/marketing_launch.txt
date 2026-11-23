@@ -1,0 +1,17 @@
+{{ headline|default("Momentum Clips is live. Bookings are open.") }}
+
+{{ lede|default("Thanks for being on the list through the build. Momentum Clips is live and we're booking sessions on the Bansko slopes for this winter. The site, the packages, and the booking flow are all up.") }}
+
+{% if offer %}
+Opening offer: {{ offer }}
+{% endif %}
+
+Book a session:
+  {{ base_url|default('https://white-rabbit-zeta.vercel.app') }}/packages
+
+Not ready yet? Reply with your rough window and we'll keep an eye
+on the weather for you.
+
+--
+Momentum Clips, Bansko, Bulgaria
+You subscribed at momentumclips.com. We'll keep these rare.

@@ -207,6 +207,7 @@ def create_app(config_name=None):
         return render_template('errors/403.html'), 403
 
     from app.models.inquiry import Inquiry
+    from app.models.feedback import Feedback  # noqa: F401 — ensures table is created
     from app.commands import register_commands
     register_commands(app)
 
@@ -239,10 +240,10 @@ def create_app(config_name=None):
 
     @app.template_filter('currency')
     def format_currency(value):
-        """Format a number as currency"""
+        """Format a number as currency (EUR, matching Stripe charges)."""
         if value is None:
-            return "?0.00"
-        return f"?{value:,.2f}"
+            return "€0.00"
+        return f"€{value:,.2f}"
 
     # Context processors
     logger.info("[10/10] Setting up template context processors...")
@@ -254,5 +255,5 @@ def create_app(config_name=None):
             'support_email': app.config['SUPPORT_EMAIL']
         }
 
-    logger.info("✅ Application created successfully!")
+    logger.info("[OK] Application created successfully")
     return app

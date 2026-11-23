@@ -1,0 +1,30 @@
+What a Momentum Clips session actually looks like.
+
+Quick follow-up from last week. Here's what the day looks like when
+you book -- from meet-up to delivery.
+
+1. We meet you on the mountain.
+   One filmer, cinema-grade camera, action lenses, and a drone where
+   terrain and local rules allow. We ride with your pace -- park,
+   groomers, side-hits, or a powder lap.
+
+2. You ride; we work the angles.
+   Sessions run 2-6 hours depending on the package. Wide, tracking,
+   follow-cam, drone pulls, plus a handful of posed stills for your
+   socials.
+
+3. Edit lands in 48-72 hours.
+   A polished edit (vertical and horizontal cuts), raw selects, and
+   the stills, delivered as HTTPS download links. No watermarks.
+   Personal-use licence is yours.
+
+If you're thinking of booking a trip to Bansko, just reply to this
+email with your dates and we'll line up a session that fits the
+weather window.
+
+Packages: {{ base_url|default('https://white-rabbit-zeta.vercel.app') }}/packages
+
+--
+Momentum Clips, Bansko, Bulgaria
+One more email after this: a short question about what you want from
+us. Then we go quiet until there's news.

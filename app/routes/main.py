@@ -163,6 +163,68 @@ def faq():
     return render_template('faq.html')
 
 
+@main_bp.route('/feedback', methods=['GET', 'POST'])
+@limiter.limit("10 per hour")
+def feedback():
+    """Public feedback form. Accepts {rating 1-5, text, email (optional)}.
+
+    Shows the thanks template on success; redisplays the form with inline
+    errors on invalid input. Stored in the `feedback` table; reviewed via
+    the admin shell for now (no admin UI yet — see launch-prime HANDOFF).
+    """
+    from app.models.feedback import Feedback
+
+    if request.method == 'POST':
+        rating_raw = (request.form.get('rating') or '').strip()
+        text = (request.form.get('text') or '').strip()
+        email = (request.form.get('email') or '').strip().lower()
+
+        errors = {}
+        try:
+            rating = int(rating_raw)
+        except ValueError:
+            rating = 0
+        if rating < 1 or rating > 5:
+            errors['rating'] = 'Pick a rating from 1 to 5.'
+        if not (10 <= len(text) <= 2000):
+            errors['text'] = 'Say a sentence or two (10-2000 characters).'
+        if email:
+            email_regex = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+            if len(email) > 200 or not re.fullmatch(email_regex, email):
+                errors['email'] = 'That email address does not look right. Leave it blank if you prefer.'
+
+        if errors:
+            return render_template(
+                'feedback.html',
+                errors=errors,
+                values={'rating': rating_raw, 'text': text, 'email': email},
+            ), 400
+
+        entry = Feedback(
+            rating=rating,
+            text=text,
+            email=email or None,
+            user_agent=(request.headers.get('User-Agent') or '')[:500],
+            ip_address=(request.remote_addr or '')[:64],
+        )
+        db.session.add(entry)
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            current_app.logger.exception('Feedback save failed')
+            flash('We could not save that just now. Please try again.', 'danger')
+            return render_template(
+                'feedback.html',
+                errors={},
+                values={'rating': rating_raw, 'text': text, 'email': email},
+            ), 500
+
+        return render_template('feedback_thanks.html', entry=entry), 200
+
+    return render_template('feedback.html', errors={}, values={})
+
+
 # API endpoints for AJAX requests
 
 @main_bp.route('/api/videos')
@@ -248,15 +310,18 @@ def newsletter_subscribe():
             db.session.add(subscriber)
             db.session.commit()
             
-            # Send welcome email
+            # Send onboarding welcome (first of a 3-email sequence; the
+            # feature-intro and feedback-request templates ship with the
+            # project but are not auto-fired until drip scheduling lands).
             try:
                 from app.services.email_service import EmailService
-                email_service = EmailService()
-                email_service.send_email(
+                base_url = (current_app.config.get('BASE_URL') or '').rstrip('/')
+                EmailService().send_email(
                     to=email,
                     subject='Welcome to Momentum Clips!',
-                    template='newsletter_welcome',
-                    email=email
+                    template='onboarding_welcome',
+                    email=email,
+                    base_url=base_url or 'https://white-rabbit-zeta.vercel.app',
                 )
             except Exception as e:
                 current_app.logger.error(f'Newsletter welcome email error: {str(e)}')

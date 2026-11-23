@@ -1,4 +1,6 @@
 """Tests for database models"""
+from decimal import Decimal
+
 import pytest
 from app.models.user import User
 from app.models.package import Package
@@ -30,10 +32,15 @@ class TestPackageModel:
     """Tests for Package model"""
     
     def test_create_package(self, app, sample_package):
-        """Test package creation"""
+        """Test package creation.
+
+        Package.price is stored as Numeric(10, 2), so it comes back as a
+        Decimal. Comparing to a binary float literal fails even when the
+        values are nominally equal.
+        """
         assert sample_package.id is not None
         assert sample_package.name == 'Test Package'
-        assert sample_package.price == 299.99
+        assert sample_package.price == Decimal('299.99')
         assert sample_package.is_active == True
     
     def test_get_active_packages(self, app, sample_package):
