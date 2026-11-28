@@ -2,7 +2,7 @@
  * Starts its own empty-database server on a free port, drives installed Chrome
  * through Playwright (found as scripts/check_video_journey.mjs finds it),
  * checks 1440x900 and 375x812, stops the server, exits non-zero on any failure.
- * Usage: node scripts/check_seven_stops.mjs --group scroll|reverse|fallback|cards|map|keyboard|book
+ * Usage: node scripts/check_seven_stops.mjs --group scroll|reverse|fallback|cards|map|keyboard|book|thumb
  */
 import fs from 'node:fs/promises';
 import {existsSync,readdirSync} from 'node:fs';
@@ -17,8 +17,8 @@ const out=path.join(root,'.runs/2026-11-28-run/evidence/seven-stops');
 const python=process.env.MOMENTUM_PYTHON||'C:/Users/Dan/dan_file/white-rabbit/.venv/Scripts/python.exe';
 const arg=process.argv.indexOf('--group');
 const group=arg>0?process.argv[arg+1]:'scroll';
-const GROUPS=['scroll','reverse','fallback','cards','map','keyboard','book'];
-const views=[{width:1440,height:900},{width:375,height:812}];
+const GROUPS=['scroll','reverse','fallback','cards','map','keyboard','book','thumb'];
+const views=group==='thumb'?[{width:375,height:812}]:[{width:1440,height:900},{width:375,height:812}];
 const EPS=.0015;
 await fs.mkdir(out,{recursive:true});
 
@@ -399,6 +399,43 @@ async function book(viewport,catalogue){
  report.lines.push(line);console.log(line);
 }
 
+// The phone's first screen (GAPS.md G-08): at 375 wide, before any scrolling, a
+// Book button to /packages and a Message us button to /contact, each fully on
+// screen and at least 48 px tall, and nothing scrolls sideways.
+const THUMB=[{name:'Book your session',href:'/packages'},{name:'Message us',href:'/contact'}];
+async function thumb(viewport){
+ const {context,page,errors,failed}=await open(viewport,{isMobile:true,hasTouch:true,deviceScaleFactor:2});
+ await load(page);
+ assert.equal(await page.evaluate(()=>scrollY),0,'first screen: not scrolled');
+ const hero=page.locator('#summit');const buttons=[];
+ for(const want of THUMB){
+  const b=hero.getByRole('link',{name:want.name,exact:false});
+  assert.equal(await b.count(),1,`one "${want.name}" button on the first screen`);
+  assert.equal(await b.isVisible(),true,`"${want.name}" visible`);
+  assert.equal(await b.getAttribute('href'),want.href,`"${want.name}" goes to ${want.href}`);
+  const box=await b.boundingBox();
+  assert.ok(box&&box.x>=0&&box.y>=0&&box.x+box.width<=viewport.width&&box.y+box.height<=viewport.height,`"${want.name}" fully on the first screen (${JSON.stringify(box)})`);
+  assert.ok(box.height>=48,`"${want.name}" is ${box.height} px tall, needs 48`);
+  const top=await b.evaluate(el=>{const r=el.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!hit&&(hit===el||el.contains(hit));});
+  assert.equal(top,true,`"${want.name}" is not covered at its centre`);
+  buttons.push({name:want.name,href:want.href,x:Math.round(box.x),y:Math.round(box.y),width:Math.round(box.width),height:Math.round(box.height)});
+ }
+ const width=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,inner:innerWidth}));
+ await noSideways(page);
+ await page.screenshot({path:path.join(out,`thumb-${tag(viewport)}.png`)});
+ for(const want of THUMB){
+  await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+  await hero.getByRole('link',{name:want.name,exact:false}).tap();await page.waitForURL('**'+want.href);
+  assert.equal((await page.request.get(server.base+want.href)).status(),200,`${want.href} answers 200`);
+  await page.goBack();await load(page);
+ }
+ await page.waitForTimeout(400);await context.close();
+ finish(viewport,errors,failed);
+ report.views.push({viewport,thumb:{buttons,width}});
+ const line=`PASS thumb ${tag(viewport)}: first screen shows ${buttons.map(b=>`"${b.name}" to ${b.href} (${b.height} px tall at y ${b.y})`).join(' and ')}, both fully on screen, uncovered, and opening their pages when tapped; page ${width.scroll} px wide in a ${width.inner} px window, no sideways scroll; ${errors.length} console errors; ${failed.length} failed requests`;
+ report.lines.push(line);console.log(line);
+}
+
 try{
  if(!GROUPS.includes(group))throw Error(`Unknown group ${group}; known: ${GROUPS.join(' ')}`);
  server=await startServer();report.base=server.base;
@@ -411,6 +448,7 @@ try{
   else if(group==='map')await journeyMap(viewport);
   else if(group==='keyboard')await keyboard(viewport);
   else if(group==='book')await book(viewport,'empty');
+  else if(group==='thumb')await thumb(viewport);
  }
  if(group==='book'){
   server.child.kill();server=await startServer(['--packages']);report.seededBase=server.base;

@@ -67,3 +67,9 @@
  .stop-card{bottom:calc(8svh + 50px)}
 }
 @media(prefers-reduced-motion:reduce){.journey-map,.journey-map[data-visible=false],.map-dot,.map-label{transition:none}}
+/* First screen on a phone (GAPS.md G-08): two thumb-sized buttons, Book and Message us. */
+.exp-button.exp-button-quiet{background:#05081666;color:#edf5fa!important;border-color:#ebf4fa99}
+.exp-button.exp-button-quiet:hover{background:#00d4ff;color:#050816!important;border-color:#00d4ff}
+.hero-actions .exp-button{min-height:48px;box-sizing:border-box}
+.hero-actions .exp-button span{line-height:1}
+@media(max-width:767px){.hero-actions{gap:12px;align-items:center}.hero-actions .exp-button{min-height:52px;justify-content:center}}

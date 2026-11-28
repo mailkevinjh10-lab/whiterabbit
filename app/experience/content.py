@@ -74,6 +74,7 @@ EXPERIENCE = {
         'headline': 'We film your best run.',
         'subline': 'Snowboard video production in Bansko.',
         'button': 'Book your session',
+        'message_button': 'Message us',
         'background_video': {'type': 'video', 'src': None, 'poster': None},
     },
     'rider': {'type': 'model', 'src': None, 'scale': 1.0, 'animation': None,
