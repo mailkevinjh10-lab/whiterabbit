@@ -21,6 +21,12 @@ STICKER_CODE = re.compile(r'[A-Za-z0-9-]{1,32}')
 def sticker(code):
     """Printed sticker link: every code, known or not, is sent to the one target."""
     from app.experience.content import STICKER_TARGET
+    from app.models.sticker_scan import StickerScan
+    try:
+        StickerScan.record(code if STICKER_CODE.fullmatch(code) else 'other')
+    except Exception:  # a counting failure must never stop the redirect
+        db.session.rollback()
+        current_app.logger.exception('sticker scan count failed')
     return redirect(STICKER_TARGET, code=302)
 
 

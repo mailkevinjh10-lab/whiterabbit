@@ -7,5 +7,6 @@ from .newsletter import Newsletter
 from .waiver import Waiver
 from .public_booking import PublicBooking
 from .public_booking_waiver import PublicBookingWaiver
+from .sticker_scan import StickerScan
 
-__all__ = ['User', 'Package', 'Booking', 'Video', 'Testimonial', 'Newsletter', 'Waiver', 'PublicBooking', 'PublicBookingWaiver']
+__all__ = ['User', 'Package', 'Booking', 'Video', 'Testimonial', 'Newsletter', 'Waiver', 'PublicBooking', 'PublicBookingWaiver', 'StickerScan']
