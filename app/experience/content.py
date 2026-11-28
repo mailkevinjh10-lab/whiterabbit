@@ -115,7 +115,7 @@ EXPERIENCE = {
                'empty_package': 'Package coming soon', 'empty_package_note': 'Something worth waiting for.',
                'empty_review': 'Your story starts on the mountain.',
                'collection_caption': 'A few seconds. A whole feeling.'},
-    'chapters': ['The opening', 'The descent', 'Bansko arrival', 'The films', 'Your session', 'Book your session'],
+    'chapters': ['The opening', 'The journey', 'The films', 'Your session', 'Book your session'],
 }
 
 

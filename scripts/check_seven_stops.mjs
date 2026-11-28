@@ -1,0 +1,178 @@
+/** Browser proof for the seven-stop journey (GAPS.md G-03, G-05).
+ * Starts its own empty-database server on a free port, drives installed Chrome
+ * through Playwright (found as scripts/check_video_journey.mjs finds it),
+ * checks 1440x900 and 375x812, stops the server, exits non-zero on any failure.
+ * Usage: node scripts/check_seven_stops.mjs --group scroll|reverse|fallback
+ */
+import fs from 'node:fs/promises';
+import {existsSync,readdirSync} from 'node:fs';
+import net from 'node:net';
+import path from 'node:path';
+import {spawn} from 'node:child_process';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+import assert from 'node:assert/strict';
+
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const out=path.join(root,'.runs/2026-11-28-run/evidence/seven-stops');
+const python=process.env.MOMENTUM_PYTHON||'C:/Users/Dan/dan_file/white-rabbit/.venv/Scripts/python.exe';
+const arg=process.argv.indexOf('--group');
+const group=arg>0?process.argv[arg+1]:'scroll';
+const GROUPS=['scroll','reverse','fallback'];
+const views=[{width:1440,height:900},{width:375,height:812}];
+const EPS=.0015;
+await fs.mkdir(out,{recursive:true});
+
+let pw;try{pw=await import('playwright');}catch{
+ const cache=path.join(process.env.LOCALAPPDATA,'npm-cache/_npx');
+ const found=readdirSync(cache).map(x=>path.join(cache,x,'node_modules/playwright/index.mjs')).find(existsSync);
+ if(!found)throw Error('Playwright not found in the npx cache');
+ pw=await import(pathToFileURL(found));
+}
+
+const freePort=()=>new Promise((resolve,reject)=>{const s=net.createServer();s.unref();s.on('error',reject);s.listen(0,'127.0.0.1',()=>{const {port}=s.address();s.close(()=>resolve(port));});});
+async function startServer(){
+ const port=await freePort(),base=`http://127.0.0.1:${port}`;
+ const child=spawn(python,[path.join(root,'scripts/serve_experience_check.py'),String(port)],{cwd:root,stdio:['ignore','pipe','pipe'],windowsHide:true});
+ let log='';child.stdout.on('data',d=>log+=d);child.stderr.on('data',d=>log+=d);
+ for(let i=0;i<300;i++){
+  if(child.exitCode!==null)throw Error('Server exited early:\n'+log);
+  try{const r=await fetch(base+'/');if(r.status===200)return {child,base};}catch{}
+  await new Promise(r=>setTimeout(r,200));
+ }
+ child.kill();throw Error('Server did not start:\n'+log);
+}
+
+const report={group,date:new Date().toISOString(),browser:'Installed Google Chrome, headless',views:[],errors:[],failed:[],expectedFailures:[],lines:[],pass:false};
+let server=null,browser=null;
+
+async function open(viewport,options={}){
+ const context=await browser.newContext({viewport,...options});const page=await context.newPage();
+ const errors=[],failed=[];page.blockedMedia=false;
+ page.on('pageerror',e=>{errors.push(e.message);console.error('page error: '+e.message);});
+ page.on('console',m=>{if(m.type()!=='error')return;
+  if(page.blockedMedia&&m.text()==='Failed to load resource: net::ERR_FAILED')report.expectedFailures.push({console:m.text(),reason:'film deliberately blocked'});
+  else {errors.push(m.text());console.error('console error: '+m.text());}});
+ page.on('requestfailed',r=>{const detail={url:r.url(),error:r.failure()?.errorText};
+  // Chrome aborts superseded media range requests while seeking; that is not a failure.
+  if(r.url().includes('.mp4')&&(detail.error==='net::ERR_ABORTED'||page.blockedMedia))report.expectedFailures.push(detail);else failed.push(detail);});
+ page.on('response',r=>{if(r.status()>=400)failed.push({url:r.url(),status:r.status()});});
+ return {context,page,errors,failed};
+}
+// Polling through evaluate keeps the page's policy free of unsafe-eval.
+async function until(page,fn,arg,tries=400){for(let i=0;i<tries;i++){try{if(await page.evaluate(fn,arg))return;}catch(e){if(!e.message.includes('Execution context was destroyed'))throw e;}await page.waitForTimeout(60);}throw Error('Browser condition timed out: '+fn.toString());}
+const frames=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+async function load(page){await page.goto(server.base+'/',{waitUntil:'domcontentloaded'});await until(page,()=>!!window.__experience&&window.__experience.frames>1);}
+const manifest=page=>page.evaluate(()=>JSON.parse(document.getElementById('experience-data').textContent).journey.stops);
+// Scroll positions inside each stop's span, measured from the rendered layout.
+const samplePoints=page=>page.evaluate(()=>{
+ const half=innerHeight*.5,stops=[...document.querySelectorAll('[data-stop]')].map(el=>el.getBoundingClientRect());
+ const anchors=stops.map((r,i)=>i?r.top+scrollY-half:0);anchors.push(stops.at(-1).bottom+scrollY-half);
+ const points=[];for(let i=0;i<stops.length;i++)for(const f of [.08,.3,.55,.8,.96])points.push(Math.round(anchors[i]+(anchors[i+1]-anchors[i])*f));
+ return points;
+});
+async function at(page,y){
+ await page.evaluate(y=>scrollTo({top:y,behavior:'instant'}),y);await frames(page);
+ await until(page,y=>{const s=window.__experience,v=s.video;return Math.abs(scrollY-Math.min(y,document.documentElement.scrollHeight-innerHeight))<2&&v?.ready&&!v.seeking&&Math.abs(v.current-v.desired)<.019;},y);
+ await frames(page);
+ return page.evaluate(()=>{const s=window.__experience;return {y:scrollY,stop:s.stop,stopId:s.stopId,clip:s.clip,current:s.video.current,desired:s.video.desired,mediaStatus:document.getElementById('experience').dataset.mediaStatus};});
+}
+const collapse=list=>list.filter((x,i)=>i===0||x!==list[i-1]);
+const tag=v=>`${v.width}x${v.height}`;
+async function noSideways(page){assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'page scrolls sideways');}
+function finish(view,errors,failed){
+ report.errors.push(...errors);report.failed.push(...failed);
+ assert.deepEqual(errors,[],'console errors');assert.deepEqual(failed,[],'failed requests');
+}
+
+async function walk(viewport,direction){
+ const {context,page,errors,failed}=await open(viewport);
+ await load(page);
+ await until(page,()=>window.__experience.mode==='video'&&window.__experience.video?.ready);
+ const stops=await manifest(page),ids=stops.map(s=>s.id);
+ assert.equal(stops.length,7,'seven stops in the manifest');
+ assert.equal(await page.locator('[data-stop]').count(),7,'seven stop sections on the page');
+ let points=await samplePoints(page);
+ if(direction==='reverse'){
+  // Start below the journey (films, packages, finale), then climb back up.
+  await page.evaluate(()=>scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));await frames(page);await page.waitForTimeout(300);
+  points=[...points].reverse();
+ }
+ const samples=[],shots=new Set();
+ for(const y of points){
+  const s=await at(page,y);samples.push(s);
+  const stop=stops[s.stop];
+  assert.equal(s.stopId,stop.id);
+  assert.equal(s.clip.start,stop.clip.start);assert.equal(s.clip.end,stop.clip.end);
+  assert.ok(s.current>=stop.clip.start-EPS&&s.current<=stop.clip.end+EPS,`${stop.id}: film time ${s.current} outside ${stop.clip.start}-${stop.clip.end}`);
+  assert.ok(await page.locator(`[data-stop="${stop.id}"]`).evaluate(el=>el.classList.contains('is-active')),`${stop.id} section marked active`);
+  if(!shots.has(stop.id)){shots.add(stop.id);await page.screenshot({path:path.join(out,`${direction}-${tag(viewport)}-${s.stop+1}-${stop.id}.png`)});}
+ }
+ await noSideways(page);
+ const order=collapse(samples.map(s=>s.stopId)),want=direction==='reverse'?[...ids].reverse():ids;
+ assert.deepEqual(order,want,`stops active in ${direction==='reverse'?'reverse ':''}order`);
+ await page.waitForTimeout(400);await context.close();
+ finish(viewport,errors,failed);
+ report.views.push({viewport,direction,order,samples});
+ const line=`PASS ${direction} ${tag(viewport)}: stops active in ${direction==='reverse'?'reverse ':''}order ${order.join(', ')}; film time inside each stop's start and end at ${samples.length} positions; ${errors.length} console errors; ${failed.length} failed requests`;
+ report.lines.push(line);console.log(line);
+}
+
+async function postersAndCards(page,viewport,label){
+ const stops=await manifest(page);
+ assert.equal(await page.locator('[data-stop]').count(),7);
+ for(const [i,stop] of stops.entries()){
+  const section=page.locator(`[data-stop="${stop.id}"]`);
+  await section.scrollIntoViewIfNeeded();await frames(page);
+  const img=section.locator('.stop-poster');
+  await until(page,id=>{const im=document.querySelector(`[data-stop="${id}"] .stop-poster`);return im.complete&&im.naturalWidth>0;},stop.id);
+  assert.equal(await img.isVisible(),true,`${stop.id} poster visible`);
+  const src=await img.getAttribute('src');assert.ok(src.includes(stop.clip.poster),`${stop.id} poster is its slot poster`);
+  assert.equal(await section.locator('h2').textContent(),stop.title);assert.equal(await section.locator('h2').isVisible(),true);
+  assert.equal((await section.locator('.stop-line').first().textContent()).trim(),stop.lines[0]);
+  await page.screenshot({path:path.join(out,`fallback-${label}-${tag(viewport)}-${i+1}-${stop.id}.png`)});
+ }
+ await noSideways(page);
+ // Still usable: stop 7's button reaches the packages page.
+ const book=page.locator('[data-stop="book"] a.exp-button');
+ assert.equal(await book.getAttribute('href'),'/packages');
+ await book.click();await page.waitForURL('**/packages');
+ assert.equal((await page.request.get(server.base+'/packages')).status(),200);
+}
+
+async function fallback(viewport){
+ const reduced=await open(viewport,{reducedMotion:'reduce'});const requests=[];reduced.page.on('request',r=>requests.push(r.url()));
+ await load(reduced.page);
+ assert.equal(await reduced.page.evaluate(()=>window.__experience.mode),'static');
+ await postersAndCards(reduced.page,viewport,'reduced');
+ assert.equal(requests.some(x=>x.includes('.mp4')),false,'no film requested with reduced motion');
+ await reduced.context.close();finish(viewport,reduced.errors,reduced.failed);
+ let line=`PASS fallback ${tag(viewport)} reduced motion: 7 posters with their cards, no film requested, booking button works; ${reduced.errors.length} console errors; ${reduced.failed.length} failed requests`;
+ report.lines.push(line);console.log(line);
+
+ const blocked=await open(viewport);blocked.page.blockedMedia=true;await blocked.page.route('**/*.mp4*',r=>r.abort('failed'));
+ await load(blocked.page);
+ await until(blocked.page,()=>['error','poster'].includes(document.getElementById('experience').dataset.mediaStatus));
+ await postersAndCards(blocked.page,viewport,'blocked');
+ await blocked.context.close();finish(viewport,blocked.errors,blocked.failed);
+ line=`PASS fallback ${tag(viewport)} film blocked: 7 posters with their cards, booking button works; ${blocked.errors.length} console errors; ${blocked.failed.length} failed requests`;
+ report.lines.push(line);console.log(line);
+ report.views.push({viewport,reduced:true,blocked:true});
+}
+
+try{
+ if(!GROUPS.includes(group))throw Error(`Unknown group ${group}; known: ${GROUPS.join(' ')}`);
+ server=await startServer();report.base=server.base;
+ browser=await pw.chromium.launch({channel:'chrome',headless:true});
+ for(const viewport of views){
+  if(group==='scroll')await walk(viewport,'scroll');
+  else if(group==='reverse')await walk(viewport,'reverse');
+  else if(group==='fallback')await fallback(viewport);
+ }
+ report.pass=true;
+}catch(error){report.failure=error.stack||String(error);process.exitCode=1;console.error('FAIL '+group+': '+report.failure);}
+finally{
+ await browser?.close().catch(()=>{});
+ server?.child.kill();
+ await fs.writeFile(path.join(out,`${group}.json`),JSON.stringify(report,null,2));
+ console.log(`${report.pass?'PASS':'FAIL'} group ${group}: ${report.views.length} views, ${report.errors.length} console errors, ${report.failed.length} failed requests, report ${path.join(out,group+'.json')}`);
+}

@@ -19,14 +19,26 @@ update(time){lenis.raf(time);read();},destroy(){listeners.forEach(off=>off());le
 }
 // Natural-flow homepage. Chapter anchors come from rendered layout, so enlarged
 // text and stacked mobile packages do not leave navigation pointing at old ranges.
-export function createDocumentScroll(track,sections,smooth=true){
+export function createDocumentScroll(track,sections,smooth=true,stops=[]){
 const lenis=smooth?new Lenis({duration:1.05,smoothWheel:true,syncTouch:false}):null;
-let tops=[],range=1;
-const measure=()=>{tops=sections.map(el=>el.getBoundingClientRect().top+scrollY);range=Math.max(1,track.offsetHeight-innerHeight);};
+let tops=[],range=1,anchors=[];
+// A stop becomes active when its top passes the middle of the screen; stop 1
+// also covers the hero above it. anchors[i]..anchors[i+1] is stop i's scroll span.
+const measure=()=>{tops=sections.map(el=>el.getBoundingClientRect().top+scrollY);range=Math.max(1,track.offsetHeight-innerHeight);
+ if(stops.length){const half=innerHeight*.5,box=stops.map(el=>el.getBoundingClientRect());
+  anchors=box.map((r,i)=>i?r.top+scrollY-half:0);anchors.push(Math.max(anchors.at(-1)+1,box.at(-1).bottom+scrollY-half));}};
 const observer=new ResizeObserver(measure);observer.observe(track);addEventListener('resize',measure);measure();
 const go=i=>{const y=tops[i];if(lenis)lenis.scrollTo(y);else scrollTo({top:y,behavior:'instant'});};
+const stopAt=()=>{let i=0;for(let n=1;n<stops.length;n++)if(scrollY>=anchors[n])i=n;return i;};
 const handlers=[];const listen=(el,fn)=>{el.addEventListener('click',fn);handlers.push(()=>el.removeEventListener('click',fn));};
 document.querySelectorAll('[data-go-chapter]').forEach(b=>listen(b,()=>go(Number(b.dataset.goChapter))));
-document.querySelectorAll('a[href="#drop"]').forEach(a=>listen(a,e=>{e.preventDefault();go(1);}));
-return {get progress(){return clamp((scrollY-track.offsetTop)/range);},get chapter(){let i=0;tops.forEach((y,n)=>{if(y<=scrollY+innerHeight*.28)i=n;});return i;},get journeyRange(){return tops[2]-tops[0];},get filmProgress(){return clamp((scrollY-tops[0])/(tops[2]-tops[0]));},get tops(){return tops;},update(time){lenis?.raf(time);},destroy(){lenis?.destroy();observer.disconnect();removeEventListener('resize',measure);handlers.forEach(fn=>fn());}};
+document.querySelectorAll('a[href="#drop"],a[href="#journey"]').forEach(a=>listen(a,e=>{e.preventDefault();stops.length?goStop(1):go(1);}));
+function goStop(i){const y=i?anchors[i]+1:0;if(lenis)lenis.scrollTo(y);else scrollTo({top:y,behavior:'instant'});}
+return {get progress(){return clamp((scrollY-track.offsetTop)/range);},get chapter(){let i=0;tops.forEach((y,n)=>{if(y<=scrollY+innerHeight*.28)i=n;});return i;},
+ get journeyRange(){return stops.length?anchors.at(-1)-anchors[0]:tops[2]-tops[0];},
+ get filmProgress(){return stops.length?clamp((scrollY-anchors[0])/(anchors.at(-1)-anchors[0])):clamp((scrollY-tops[0])/(tops[2]-tops[0]));},
+ get stop(){return stops.length?stopAt():-1;},
+ get stopProgress(){if(!stops.length)return 0;const i=stopAt();return clamp((scrollY-anchors[i])/(anchors[i+1]-anchors[i]));},
+ get anchors(){return anchors;},goStop,
+ get tops(){return tops;},update(time){lenis?.raf(time);},destroy(){lenis?.destroy();observer.disconnect();removeEventListener('resize',measure);handlers.forEach(fn=>fn());}};
 }

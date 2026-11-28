@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='experience/css/flow.css', v=experience_version) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='experience/css/motion.css', v=experience_version) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='experience/css/textures.css', v=experience_version) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='experience/css/stops.css', v=experience_version) }}">
 {% endblock %}
 {% block navigation %}{% include 'includes/alpine_nav.html' %}{% endblock %}
 {% block content %}
@@ -17,7 +18,6 @@
 <div id="experience" class="flow-site" data-asset-base="{{ url_for('static', filename='') }}" data-version="{{ experience_version }}">
  <div id="exp-stage" class="flow-stage" aria-hidden="true">
   <img id="journey-poster" class="flow-picture" src="{{ media_url(experience.journey.poster) }}" alt="" fetchpriority="high" width="1280" height="720">
-  <img id="town-poster" class="flow-picture" data-src="{{ media_url(experience.journey.town_poster) }}" alt="" width="1280" height="720">
   <video id="journey-video" class="flow-picture" muted playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
   <div class="flow-shade"></div><div class="flow-town-shade"></div>
  </div>
@@ -26,15 +26,21 @@
   <section id="summit" class="flow-section flow-hero" data-chapter="0" aria-labelledby="summit-title">
    <div class="flow-copy"><p class="exp-eyebrow">01 / Bansko, Bulgaria <span class="eyebrow-rule"></span></p>
     <h1 id="summit-title">{{ experience.hero.headline }}</h1><p class="exp-subline">{{ experience.hero.subline }}</p>
-    <div class="hero-actions"><a id="hero-book" class="exp-button" href="{{ url_for('main.packages') }}">{{ experience.hero.button }} <span aria-hidden="true">↗</span></a><a class="flow-explore" href="#drop">Explore the descent <span aria-hidden="true">↓</span></a></div>
+    <div class="hero-actions"><a id="hero-book" class="exp-button" href="{{ url_for('main.packages') }}">{{ experience.hero.button }} <span aria-hidden="true">↗</span></a><a class="flow-explore" href="#journey">Follow the day <span aria-hidden="true">↓</span></a></div>
    </div><span class="flow-location" aria-hidden="true">PIRIN MOUNTAINS / YOUR NEXT RUN</span>
   </section>
-  <section id="drop" class="flow-section flow-descent" data-chapter="1" aria-labelledby="drop-title">
-   <div class="descent-copy"><p class="exp-eyebrow">02 / The descent</p><h2 id="drop-title">{{ experience.labels.drop }}</h2><div class="flow-beats">{% for beat in experience.beats %}<span>{{ beat.label }}</span>{% endfor %}</div></div>
-  </section>
-  <section id="arrival" class="flow-section flow-arrival" data-chapter="2" aria-labelledby="arrival-title">
-   <img class="arrival-still" alt="Warm lights over the alpine town" width="1280" height="720">
-   <div class="arrival-copy"><p class="exp-eyebrow">03 / Mountain to town</p><h2 id="arrival-title">{{ experience.arrival.headline }}</h2><p>{{ experience.arrival.subline }}</p></div>
+  <section id="journey" class="flow-section journey-stops" data-chapter="1" aria-label="Your day in Bansko, in {{ experience.journey.stops|length }} stops">
+   {% for stop in experience.journey.stops %}
+   <article id="stop-{{ stop.id }}" class="journey-stop" data-stop="{{ stop.id }}" data-stop-index="{{ loop.index0 }}" data-start="{{ stop.clip.start }}" data-end="{{ stop.clip.end }}" style="--stop-length:{{ '%.2f'|format(stop.clip.end - stop.clip.start) }}" aria-labelledby="stop-{{ stop.id }}-title">
+    <img class="stop-poster" data-src="{{ media_url(stop.clip.poster) }}" alt="" width="1280" height="720" decoding="async" loading="lazy">
+    <div class="stop-card">
+     <p class="exp-eyebrow">{{ '%02d'|format(loop.index) }} / {{ stop.map_label }}</p>
+     <h2 id="stop-{{ stop.id }}-title">{{ stop.title }}</h2>
+     {% for line in stop.lines %}<p class="stop-line">{{ line }}</p>{% endfor %}
+     {% if stop.button %}<a class="exp-button" href="{{ url_for('main.packages') }}">{{ stop.button }} <span aria-hidden="true">↗</span></a>{% endif %}
+    </div>
+   </article>
+   {% endfor %}
   </section>
   <section id="ring" class="flow-section flow-films" data-chapter="3" aria-labelledby="ring-title">
    <div class="flow-section-head"><div><p class="exp-eyebrow">04 / The collection</p><h2 id="ring-title">{{ experience.films.title }}</h2></div><p>{{ experience.films.subline }}</p></div>

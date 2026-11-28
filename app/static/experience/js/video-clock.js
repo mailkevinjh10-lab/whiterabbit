@@ -30,7 +30,7 @@ export function createCueCurve(points){
     };
 }
 export function createVideoClock(video,config,onStatus) {
-    let desired=0,issued=0,completed=0,maxPending=0,disposed=false;
+    let desired=0,issued=0,completed=0,maxPending=0,disposed=false,source='';
     let pending=false,failed=false,ready=false,displayed=0,frameCallback=0,awaitingFrame=false,completedAt=0;
     const fps=config.fps||24,cue=createCueCurve(config.cues);
     const usableEnd=()=>Math.max(0,video.duration-Math.max(.06,1/(config.fps||24)));
@@ -46,6 +46,15 @@ export function createVideoClock(video,config,onStatus) {
     // No queued historical destinations: on decode completion take the latest.
     const done=()=>{pending=false;completed++;completedAt=performance.now();if(!video.requestVideoFrameCallback)displayed=video.currentTime;pump();};
     const pause=()=>video.pause();
+    function aim(target,start,end,time){
+        // A source frame has one seek target, avoiding redundant same-frame decodes.
+        const first=Math.ceil(start*fps-1e-6),last=Math.floor(Math.min(usableEnd(),end)*fps+1e-6);
+        desired=Math.max(first,Math.min(last,Math.round(target*fps)))/fps;
+        // Let the compositor present a decoded frame before replacing it.
+        // Some browsers omit callbacks for same-frame seeks; do not deadlock.
+        if(awaitingFrame&&!pending&&time-completedAt>80)awaitingFrame=false;
+        pump();
+    }
     video.addEventListener('loadedmetadata',metadata);
     video.addEventListener('error',error);
     video.addEventListener('seeked',done);
@@ -58,18 +67,23 @@ export function createVideoClock(video,config,onStatus) {
     return {
         update(progress,time=performance.now()){
             if(!ready||failed||disposed)return;
-            const target=Math.max(0,cue(progress)*video.duration);
-            // A source frame has one seek target, avoiding redundant same-frame decodes.
-            desired=Math.min(Math.floor(usableEnd()*fps),Math.round(target*fps))/fps;
-            // Let the compositor present a decoded frame before replacing it.
-            // Some browsers omit callbacks for same-frame seeks; do not deadlock.
-            if(awaitingFrame&&!pending&&time-completedAt>80)awaitingFrame=false;
-            pump();
+            aim(Math.max(0,cue(progress)*video.duration),0,Infinity,time);
+        },
+        // A stop's clip range: the frame is kept inside [start, end] of the slot.
+        seek(seconds,start=0,end=Infinity,time=performance.now()){
+            if(!ready||failed||disposed)return;
+            aim(seconds,start,end,time);
+        },
+        // Swap the film file when a stop's slot names another source.
+        source(url){
+            if(disposed||source===url)return;
+            source=url;ready=false;failed=false;pending=false;awaitingFrame=false;
+            video.src=url;video.load();
         },
         get state(){return status();},
         dispose(){disposed=true;video.pause();video.removeEventListener('loadedmetadata',metadata);
             video.removeEventListener('error',error);video.removeEventListener('seeked',done);video.removeEventListener('play',pause);
             if(frameCallback)video.cancelVideoFrameCallback(frameCallback);
-            video.removeAttribute('src');video.load();}
+            source='';video.removeAttribute('src');video.load();}
     };
 }
