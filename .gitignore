@@ -86,3 +86,6 @@ deployment/ssl/*
 .runs/
 
 .vercel
+
+# Maestro run state (job docs, cue config)
+.maestro/
