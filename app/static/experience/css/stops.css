@@ -25,3 +25,33 @@
  .flow-still .journey-stop,.flow-site[data-media-status=error] .journey-stop,.flow-site[data-media-status=poster] .journey-stop{padding:8svh 20px 10svh}
 }
 @media(prefers-reduced-motion:reduce){.stop-card,.flow-site[data-active-stop] .stop-card,.flow-site[data-active-stop] .journey-stop.is-active .stop-card{backdrop-filter:none;-webkit-backdrop-filter:none;transition:none}}
+/* The journey map (GAPS.md G-06): our own line from town to the top and back,
+   one round marker per stop. Desktop: a small panel bottom right. Phone: a thin
+   strip of dots along the bottom; the active dot shows its label. */
+.journey-map{position:fixed;z-index:21;right:6vw;bottom:74px;width:340px;height:116px;padding:14px 22px 26px;border-radius:16px;background:#050816a8 url('../textures/bansko-contours.webp') center/cover;background-blend-mode:soft-light;border:1px solid #b8d2e526;transition:opacity .3s ease,visibility 0s}
+.journey-map[data-visible=false]{opacity:0;visibility:hidden;transition:opacity .3s ease,visibility 0s linear .3s}
+.journey-map-line{position:absolute;inset:14px 22px 26px;width:calc(100% - 44px);height:calc(100% - 40px);overflow:visible}
+.journey-map-line polyline{fill:none;stroke:#cfe4f2;stroke-opacity:.55;stroke-width:1.5;stroke-linejoin:round;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.journey-map ol{position:absolute;inset:14px 22px 26px;margin:0;padding:0;list-style:none}
+.journey-map li{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%)}
+.map-marker{position:relative;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none}
+.map-dot{width:12px;height:12px;border-radius:50%;background:#0a1425;border:2px solid #cfe4f2;transition:transform .25s ease,background .25s ease}
+.map-marker:hover .map-dot{transform:scale(1.2)}
+.map-marker[aria-current=step] .map-dot{background:var(--cyan,#00d4ff);border-color:var(--cyan,#00d4ff);transform:scale(1.35);box-shadow:0 0 12px #00d4ffaa}
+.map-label{position:absolute;top:calc(100% - 2px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:#e1e8ed;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .25s ease;pointer-events:none}
+.map-marker[aria-current=step] .map-label,.map-marker:hover .map-label,.map-marker:focus-visible .map-label{opacity:1}
+.journey-map li:first-child .map-label{left:0;transform:none}
+.journey-map li:last-child .map-label{left:auto;right:0;transform:none}
+@media(max-width:767px){
+ .journey-map{left:20px;right:20px;bottom:60px;width:auto;height:46px;padding:0 16px;border-radius:24px;background:#071020e0}
+ .journey-map-line{display:none}
+ .journey-map ol{inset:0 16px}
+ .journey-map li{top:38%}
+ .map-marker{width:36px;height:30px}
+ .map-dot{width:9px;height:9px}
+ .map-label{top:calc(100% - 9px);font-size:.5rem}
+ .map-marker:hover .map-label{opacity:0}
+ .map-marker[aria-current=step] .map-label{opacity:1}
+ .stop-card{bottom:calc(8svh + 50px)}
+}
+@media(prefers-reduced-motion:reduce){.journey-map,.journey-map[data-visible=false],.map-dot,.map-label{transition:none}}

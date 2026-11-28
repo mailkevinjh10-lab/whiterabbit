@@ -1,10 +1,11 @@
-import {createDocumentScroll,clamp} from './scroll.js?v=bansko-stops-1';
-import {createVideoClock,interpolate} from './video-clock.js?v=bansko-stops-1';
+import {createDocumentScroll,clamp} from './scroll.js?v=bansko-stops-2';
+import {createVideoClock,interpolate} from './video-clock.js?v=bansko-stops-2';
 import {createDebug} from './debug.js?v=bansko-video-2';
 import {createPageMotion} from './page-motion.js?v=bansko-films-2';
 const root=document.getElementById('experience'),data=JSON.parse(document.getElementById('experience-data').textContent),config=data.journey;
 const video=document.getElementById('journey-video'),poster=document.getElementById('journey-poster');
 const stops=config.stops||[],stopEls=[...document.querySelectorAll('[data-stop]')];
+const mapEl=document.getElementById('journey-map'),markers=[...document.querySelectorAll('[data-go-stop]')];
 const sections=[...document.querySelectorAll('[data-chapter]')],rail=[...document.querySelectorAll('[data-go-chapter]')];
 const asset=path=>{if(/^(https?:|blob:|data:)/.test(path))return path;const p=path.startsWith('/')?path:root.dataset.assetBase+path;return `${p}${p.includes('?')?'&':'?'}v=${root.dataset.version}`;};
 const motion=matchMedia('(prefers-reduced-motion: reduce)'),mobile=matchMedia('(max-width:767px)').matches;
@@ -25,7 +26,8 @@ function start(){
  scroll?.destroy();scroll=createDocumentScroll(document.getElementById('exp-track'),sections,true,stopEls);
  clock=createVideoClock(video,config,status=>{setStatus(status);if(status==='error')console.warn('[Momentum] Film unavailable; the posters and booking remain available.');});
  filmBegun=false;const begin=()=>{if(!enabled||token!==generation||filmBegun)return;filmBegun=true;clock.source(sourceOf(scroll.stop<0?0:scroll.stop));
-  loadTimer=setTimeout(()=>{if(video.readyState<2){setStatus('poster');console.warn('[Momentum] Slow film; showing the poster.');}},6000);};
+  // Only a film that never showed a frame is slow: readyState also dips below 2 while seeking.
+  loadTimer=setTimeout(()=>{if(root.dataset.frame!=='true'&&video.readyState<2){setStatus('poster');console.warn('[Momentum] Slow film; showing the poster.');}},6000);};
  // Prioritize the single sharp opening image over motion and portfolio downloads.
  if(poster.complete)requestAnimationFrame(()=>requestAnimationFrame(begin));else {poster.addEventListener('load',begin,{once:true});poster.addEventListener('error',begin,{once:true});}
  document.getElementById('static-toggle').hidden=false;document.getElementById('play-descent').hidden=true;
@@ -41,6 +43,7 @@ async function bootGallery(){if(loadingGallery||gallery)return;loadingGallery=tr
  try{const {createFloatingGallery}=await import('./floating-gallery.js?v=bansko-films-2');if(!closed)gallery=createFloatingGallery(data.films.cards,asset);}catch(e){console.warn('[Momentum] Open the collection to watch films.',e.message);}}
 const galleryObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){bootGallery();galleryObserver.disconnect();}},{rootMargin:'450px'});
 galleryObserver.observe(document.getElementById('ring'));
+markers.forEach(b=>b.addEventListener('click',()=>scroll?.goCard(Number(b.dataset.goStop))));
 if(motion.matches)still();else start();
 function tick(time){if(closed)return;raf=requestAnimationFrame(tick);scroll.update(time);if(document.hidden)return;
  const chapter=scroll.chapter,stop=Math.max(0,scroll.stop),clip=clipOf(stop),galleryTop=scroll.tops[2];
@@ -52,7 +55,10 @@ function tick(time){if(closed)return;raf=requestAnimationFrame(tick);scroll.upda
  }
  if(root.dataset.activeStop!==stops[stop]?.id){
   root.dataset.activeStop=stops[stop]?.id||'';stopEls.forEach((el,i)=>{el.classList.toggle('is-active',i===stop);el.toggleAttribute('data-active',i===stop);});
+  markers.forEach((b,i)=>{if(i===stop)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
  }
+ // The map belongs to the journey: shown over the hero and the seven stops only.
+ const onJourney=String(chapter<=1);if(mapEl&&mapEl.dataset.visible!==onJourney)mapEl.dataset.visible=onJourney;
  const label=(chapter<=1&&stops[stop]?stops[stop].map_label:data.chapters[chapter]||'').toUpperCase(),status=document.getElementById('chapter-status');
  if(status.textContent!==label)status.textContent=label;
  const start=clip.start??0,end=clip.end??start,local=scroll.stopProgress,target=start+(end-start)*local;

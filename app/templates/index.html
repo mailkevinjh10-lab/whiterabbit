@@ -29,6 +29,20 @@
     <div class="hero-actions"><a id="hero-book" class="exp-button" href="{{ url_for('main.packages') }}">{{ experience.hero.button }} <span aria-hidden="true">↗</span></a><a class="flow-explore" href="#journey">Follow the day <span aria-hidden="true">↓</span></a></div>
    </div><span class="flow-location" aria-hidden="true">PIRIN MOUNTAINS / YOUR NEXT RUN</span>
   </section>
+  {# Our own drawing of the day (GAPS.md G-06): one line from town up to the top
+     and back down, a round marker per stop. Not a piste map. #}
+  {% set profile = [82, 76, 44, 14, 46, 80, 84] %}
+  {% set count = experience.journey.stops|length %}
+  <nav id="journey-map" class="journey-map" aria-label="Journey map">
+   <svg class="journey-map-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <polyline points="{% for stop in experience.journey.stops %}{{ '%.2f'|format(loop.index0 * 100 / ([count - 1, 1]|max)) }},{{ profile[loop.index0 % 7] }} {% endfor %}" />
+   </svg>
+   <ol>
+    {% for stop in experience.journey.stops %}
+    <li style="--x:{{ '%.2f'|format(loop.index0 * 100 / ([count - 1, 1]|max)) }}%;--y:{{ profile[loop.index0 % 7] }}%"><button type="button" class="map-marker" data-go-stop="{{ loop.index0 }}" data-map-stop="{{ stop.id }}" aria-label="Go to stop {{ loop.index }} of {{ count }}: {{ stop.map_label }}"{% if loop.first %} aria-current="step"{% endif %}><span class="map-dot" aria-hidden="true"></span><span class="map-label" aria-hidden="true">{{ stop.map_label }}</span></button></li>
+    {% endfor %}
+   </ol>
+  </nav>
   <section id="journey" class="flow-section journey-stops" data-chapter="1" aria-label="Your day in Bansko, in {{ experience.journey.stops|length }} stops">
    {% for stop in experience.journey.stops %}
    <article id="stop-{{ stop.id }}" class="journey-stop" data-stop="{{ stop.id }}" data-stop-index="{{ loop.index0 }}" data-start="{{ stop.clip.start }}" data-end="{{ stop.clip.end }}" style="--stop-length:{{ '%.2f'|format(stop.clip.end - stop.clip.start) }}" aria-labelledby="stop-{{ stop.id }}-title">

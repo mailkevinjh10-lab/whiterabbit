@@ -2,7 +2,7 @@
  * Starts its own empty-database server on a free port, drives installed Chrome
  * through Playwright (found as scripts/check_video_journey.mjs finds it),
  * checks 1440x900 and 375x812, stops the server, exits non-zero on any failure.
- * Usage: node scripts/check_seven_stops.mjs --group scroll|reverse|fallback|cards
+ * Usage: node scripts/check_seven_stops.mjs --group scroll|reverse|fallback|cards|map
  */
 import fs from 'node:fs/promises';
 import {existsSync,readdirSync} from 'node:fs';
@@ -17,7 +17,7 @@ const out=path.join(root,'.runs/2026-11-28-run/evidence/seven-stops');
 const python=process.env.MOMENTUM_PYTHON||'C:/Users/Dan/dan_file/white-rabbit/.venv/Scripts/python.exe';
 const arg=process.argv.indexOf('--group');
 const group=arg>0?process.argv[arg+1]:'scroll';
-const GROUPS=['scroll','reverse','fallback','cards'];
+const GROUPS=['scroll','reverse','fallback','cards','map'];
 const views=[{width:1440,height:900},{width:375,height:812}];
 const EPS=.0015;
 await fs.mkdir(out,{recursive:true});
@@ -207,6 +207,79 @@ async function cards(viewport){
  report.lines.push(line);console.log(line);
 }
 
+// Map labels come straight from GAPS.md G-03, not from the manifest under test.
+async function mapLabels(){
+ const gaps=await fs.readFile(path.join(root,'GAPS.md'),'utf8');
+ const section=gaps.split(/^## /m).find(x=>x.startsWith('G-03'));assert.ok(section,'GAPS.md has G-03');
+ const labels=[...section.matchAll(/^\d+\. `([^`]+)` — map label "([^"]+)"/gm)].map(m=>({id:m[1],label:m[2]}));
+ assert.equal(labels.length,7,'G-03 lists seven stops');return labels;
+}
+const activeMarkers=page=>page.evaluate(()=>[...document.querySelectorAll('#journey-map [data-go-stop]')].filter(b=>b.getAttribute('aria-current')==='step').map(b=>b.dataset.mapStop));
+async function mapOnScreen(page,viewport,id){
+ const map=page.locator('#journey-map');assert.equal(await map.isVisible(),true,'journey map visible');
+ await until(page,()=>getComputedStyle(document.getElementById('journey-map')).opacity==='1');
+ const box=await map.boundingBox();assert.ok(box&&box.x>=0&&box.y>=0&&box.x+box.width<=viewport.width&&box.y+box.height<=viewport.height,'journey map fully on screen');
+ assert.deepEqual(await activeMarkers(page),[id],`only ${id}'s marker is marked active`);
+ const label=page.locator(`#journey-map [data-map-stop="${id}"] .map-label`);
+ await until(page,id=>getComputedStyle(document.querySelector(`#journey-map [data-map-stop="${id}"] .map-label`)).opacity==='1',id);
+ assert.equal(await label.isVisible(),true,`${id} label shows on the active marker`);
+}
+async function journeyMap(viewport){
+ const labels=await mapLabels();
+ const {context,page,errors,failed}=await open(viewport);
+ await load(page);
+ await until(page,()=>window.__experience.mode==='video'&&window.__experience.video?.ready);
+ const stops=await manifest(page);assert.equal(stops.length,7,'seven stops in the manifest');
+ const markers=page.locator('#journey-map [data-go-stop]');
+ assert.equal(await markers.count(),7,'seven markers on the map');
+ for(const [i,want] of labels.entries()){
+  const m=markers.nth(i);
+  assert.equal(await m.getAttribute('data-map-stop'),want.id,`marker ${i+1} is ${want.id}`);
+  assert.equal(stops[i].id,want.id);
+  assert.equal((await m.locator('.map-label').textContent()).trim(),want.label,`marker ${i+1} label`);
+  assert.equal(await m.isVisible(),true,`marker ${want.id} visible`);
+ }
+ assert.equal(await page.locator('#journey-map svg polyline').count(),1,'one journey line drawn');
+ // Scrolling: the marker follows the active stop.
+ const spans=await page.evaluate(()=>{const half=innerHeight*.5,r=[...document.querySelectorAll('[data-stop]')].map(el=>el.getBoundingClientRect());
+  return r.map((b,i)=>[b.top+scrollY-half,i<r.length-1?r[i+1].top+scrollY-half:b.bottom+scrollY-half]);});
+ const tracked=[];
+ for(const [i,stop] of stops.entries())for(const f of [.1,.5,.9]){
+  const [a,b]=spans[i],want=Math.round(a+(b-a)*f),s=await at(page,want);
+  assert.equal(s.stopId,stop.id);
+  await mapOnScreen(page,viewport,stop.id);tracked.push(stop.id);
+  if(f===.5)await page.screenshot({path:path.join(out,`map-scroll-${tag(viewport)}-${i+1}-${stop.id}.png`)});
+ }
+ // Below the journey the map steps aside.
+ await page.locator('#sessions').scrollIntoViewIfNeeded();await frames(page);
+ await until(page,()=>getComputedStyle(document.getElementById('journey-map')).visibility==='hidden');
+ // Choosing a marker scrolls to that stop, with its card on screen; both directions.
+ await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await frames(page);
+ await until(page,()=>window.__experience.stopId==='arriving'&&getComputedStyle(document.getElementById('journey-map')).opacity==='1');
+ const chosen=[];
+ for(const i of [3,6,0,5,1,4,2]){
+  const id=stops[i].id;
+  await markers.nth(i).click();
+  await until(page,id=>window.__experience.stopId===id,id);
+  // Wait for the smooth scroll to come to rest.
+  let y=-1;for(let n=0;n<100;n++){await page.waitForTimeout(120);const now=await page.evaluate(()=>scrollY);if(now===y)break;y=now;}
+  const s=await page.evaluate(()=>({stopId:window.__experience.stopId,y:scrollY}));
+  assert.equal(s.stopId,id,`marker ${id} lands on ${id}`);
+  const card=page.locator(`[data-stop="${id}"] .stop-card`);
+  await until(page,id=>getComputedStyle(document.querySelector(`[data-stop="${id}"] .stop-card`)).opacity==='1',id);
+  const box=await card.boundingBox();assert.ok(box&&box.y>=0&&box.y+box.height<=viewport.height,`${id} card fully on screen after choosing its marker`);
+  await mapOnScreen(page,viewport,id);
+  await page.screenshot({path:path.join(out,`map-choose-${tag(viewport)}-${i+1}-${id}.png`)});
+  chosen.push({marker:id,landed:s.stopId,y:s.y});
+ }
+ await noSideways(page);
+ await page.waitForTimeout(400);await context.close();
+ finish(viewport,errors,failed);
+ report.views.push({viewport,map:{labels,tracked,chosen}});
+ const line=`PASS map ${tag(viewport)}: 7 markers labelled as G-03 on one drawn line; at 21 scroll positions only the active stop's marker is marked and labelled; choosing each of the 7 markers (order ${chosen.map(c=>c.marker).join(', ')}) scrolled to that stop with its card fully on screen; ${errors.length} console errors; ${failed.length} failed requests`;
+ report.lines.push(line);console.log(line);
+}
+
 try{
  if(!GROUPS.includes(group))throw Error(`Unknown group ${group}; known: ${GROUPS.join(' ')}`);
  server=await startServer();report.base=server.base;
@@ -216,6 +289,7 @@ try{
   else if(group==='reverse')await walk(viewport,'reverse');
   else if(group==='fallback')await fallback(viewport);
   else if(group==='cards')await cards(viewport);
+  else if(group==='map')await journeyMap(viewport);
  }
  report.pass=true;
 }catch(error){report.failure=error.stack||String(error);process.exitCode=1;console.error('FAIL '+group+': '+report.failure);}
