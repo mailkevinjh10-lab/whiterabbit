@@ -432,3 +432,18 @@ def subscribers():
     from app.models.newsletter import Newsletter
     rows = Newsletter.query.order_by(Newsletter.subscribed_at.desc()).paginate(page=request.args.get('page',1,type=int),per_page=50,error_out=False)
     return render_template('admin/subscribers.html', subscribers=rows)
+
+
+@admin_bp.route('/stickers')
+@login_required
+@admin_required
+def stickers():
+    """Sticker scan totals per code (GAPS.md G-09): last 30 days and all time."""
+    from datetime import timezone
+    from app.models.sticker_scan import StickerScan
+    since = datetime.now(timezone.utc).date() - timedelta(days=29)
+    recent = func.coalesce(func.sum(db.case((StickerScan.day >= since, StickerScan.count), else_=0)), 0)
+    total = func.coalesce(func.sum(StickerScan.count), 0)
+    rows = (db.session.query(StickerScan.code, recent.label('recent'), total.label('total'))
+            .group_by(StickerScan.code).order_by(total.desc(), StickerScan.code).all())
+    return render_template('admin/stickers.html', rows=rows)
