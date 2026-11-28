@@ -51,6 +51,7 @@
      <p class="exp-eyebrow">{{ '%02d'|format(loop.index) }} / {{ stop.map_label }}</p>
      <h2 id="stop-{{ stop.id }}-title">{{ stop.title }}</h2>
      {% for line in stop.lines %}<p class="stop-line">{{ line }}</p>{% endfor %}
+     {% if stop.packages %}<ul class="stop-packages" aria-label="Packages">{% for p in experience.packages %}<li class="stop-package" data-stop-package="{{ loop.index0 }}"><a href="{{ p.link }}"><span class="stop-package-name">{{ p.name }}</span><span class="stop-package-note">€{{ '%.2f'|format(p.price) }} / {{ p.duration }} hours</span></a></li>{% else %}{% for i in range(3) %}<li class="stop-package is-soon" data-stop-package="{{ i }}"><span class="stop-package-name">{{ experience.labels.empty_package }}</span><span class="stop-package-note">{{ experience.labels.empty_package_note }}</span></li>{% endfor %}{% endfor %}</ul>{% endif %}
      {% if stop.button %}<a class="exp-button" href="{{ url_for('main.packages') }}">{{ stop.button }} <span aria-hidden="true">↗</span></a>{% endif %}
     </div>
    </article>

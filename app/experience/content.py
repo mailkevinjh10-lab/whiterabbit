@@ -63,7 +63,7 @@ EXPERIENCE = {
                       'start': 8.0, 'end': 8.98, 'standin': True}},
             {'id': 'book', 'title': 'Book your session',
              'lines': ['You ride. We make it unforgettable.'], 'map_label': 'Book',
-             'button': 'See packages',
+             'button': 'See packages', 'packages': True,
              'clip': {'src': 'experience/media/bansko-descent-720-v3.mp4',
                       'mobile_src': 'experience/media/bansko-descent-540-v3.mp4',
                       'poster': 'experience/media/bansko-journey-poster.webp',

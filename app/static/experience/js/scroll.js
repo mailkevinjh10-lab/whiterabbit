@@ -34,7 +34,13 @@ const handlers=[];const listen=(el,fn)=>{el.addEventListener('click',fn);handler
 document.querySelectorAll('[data-go-chapter]').forEach(b=>listen(b,()=>go(Number(b.dataset.goChapter))));
 document.querySelectorAll('a[href="#drop"],a[href="#journey"]').forEach(a=>listen(a,e=>{e.preventDefault();stops.length?goStop(1):go(1);}));
 // The journey map: bring stop i in with its card on screen (its top just past mid-screen).
-function goCard(i){measure();const y=Math.ceil(cardTops[i]??0)+2;if(lenis)lenis.scrollTo(y);else scrollTo({top:y,behavior:'instant'});}
+// Go on until the sticky card has reached its stuck place (top offset on desktop,
+// bottom offset on a phone), so a tall card such as stop 7's packages is not left
+// hanging off the bottom of the screen.
+function goCard(i){measure();let y=Math.ceil(cardTops[i]??0)+2;const stop=stops[i],card=stop?.querySelector('.stop-card');
+ if(card){const cs=getComputedStyle(card),top=parseFloat(cs.top),bottom=parseFloat(cs.bottom);
+  const stuck=Number.isFinite(top)?top:Number.isFinite(bottom)?innerHeight-bottom-card.offsetHeight:null;
+  if(stuck!==null){const rest=stop.getBoundingClientRect().top+scrollY+parseFloat(getComputedStyle(stop).paddingTop);y=Math.max(y,Math.ceil(rest-stuck)+2);}}if(lenis)lenis.scrollTo(y);else scrollTo({top:y,behavior:'instant'});}
 function goStop(i){const y=i?anchors[i]+1:0;if(lenis)lenis.scrollTo(y);else scrollTo({top:y,behavior:'instant'});}
 return {get progress(){return clamp((scrollY-track.offsetTop)/range);},get chapter(){let i=0;tops.forEach((y,n)=>{if(y<=scrollY+innerHeight*.28)i=n;});return i;},
  get journeyRange(){return stops.length?anchors.at(-1)-anchors[0]:tops[2]-tops[0];},

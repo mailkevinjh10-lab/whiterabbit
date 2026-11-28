@@ -2,7 +2,7 @@
  * Starts its own empty-database server on a free port, drives installed Chrome
  * through Playwright (found as scripts/check_video_journey.mjs finds it),
  * checks 1440x900 and 375x812, stops the server, exits non-zero on any failure.
- * Usage: node scripts/check_seven_stops.mjs --group scroll|reverse|fallback|cards|map|keyboard
+ * Usage: node scripts/check_seven_stops.mjs --group scroll|reverse|fallback|cards|map|keyboard|book
  */
 import fs from 'node:fs/promises';
 import {existsSync,readdirSync} from 'node:fs';
@@ -17,7 +17,7 @@ const out=path.join(root,'.runs/2026-11-28-run/evidence/seven-stops');
 const python=process.env.MOMENTUM_PYTHON||'C:/Users/Dan/dan_file/white-rabbit/.venv/Scripts/python.exe';
 const arg=process.argv.indexOf('--group');
 const group=arg>0?process.argv[arg+1]:'scroll';
-const GROUPS=['scroll','reverse','fallback','cards','map','keyboard'];
+const GROUPS=['scroll','reverse','fallback','cards','map','keyboard','book'];
 const views=[{width:1440,height:900},{width:375,height:812}];
 const EPS=.0015;
 await fs.mkdir(out,{recursive:true});
@@ -30,9 +30,9 @@ let pw;try{pw=await import('playwright');}catch{
 }
 
 const freePort=()=>new Promise((resolve,reject)=>{const s=net.createServer();s.unref();s.on('error',reject);s.listen(0,'127.0.0.1',()=>{const {port}=s.address();s.close(()=>resolve(port));});});
-async function startServer(){
+async function startServer(extra=[]){
  const port=await freePort(),base=`http://127.0.0.1:${port}`;
- const child=spawn(python,[path.join(root,'scripts/serve_experience_check.py'),String(port)],{cwd:root,stdio:['ignore','pipe','pipe'],windowsHide:true});
+ const child=spawn(python,[path.join(root,'scripts/serve_experience_check.py'),String(port),...extra],{cwd:root,stdio:['ignore','pipe','pipe'],windowsHide:true});
  let log='';child.stdout.on('data',d=>log+=d);child.stderr.on('data',d=>log+=d);
  for(let i=0;i<300;i++){
   if(child.exitCode!==null)throw Error('Server exited early:\n'+log);
@@ -348,6 +348,57 @@ async function keyboard(viewport){
  report.lines.push(line);console.log(line);
 }
 
+// Stop 7 (GAPS.md G-04, G-07): the catalogue's packages, or three "coming soon"
+// cards when it is empty, with the See packages button to /packages. Run against
+// an empty catalogue and against one seeded by serve_experience_check.py --packages.
+const SEEDED=['Half day film','Full day film','Group day film'];
+async function book(viewport,catalogue){
+ const {context,page,errors,failed}=await open(viewport);
+ await load(page);
+ await until(page,()=>window.__experience.mode==='video'&&window.__experience.video?.ready);
+ const stops=await manifest(page);assert.equal(stops.length,7);assert.equal(stops[6].id,'book','stop 7 is book');
+ const span=await page.evaluate(()=>{const half=innerHeight*.5,b=document.querySelector('[data-stop="book"]').getBoundingClientRect();return [b.top+scrollY-half,b.bottom+scrollY-half];});
+ const s=await at(page,Math.round(span[0]+(span[1]-span[0])*.5));assert.equal(s.stopId,'book','stop 7 active');
+ await until(page,()=>getComputedStyle(document.querySelector('[data-stop="book"] .stop-card')).opacity==='1');
+ const card=page.locator('[data-stop="book"] .stop-card');
+ const box=await card.boundingBox();assert.ok(box&&box.y>=0&&box.y+box.height<=viewport.height,'stop 7 card fully on screen');
+ const items=card.locator('.stop-packages > li');
+ // The homepage's own packages section is the reference for what the catalogue holds.
+ const section=(await page.locator('#sessions .flow-package h3').allTextContents()).map(x=>x.trim());
+ const names=(await items.locator('.stop-package-name').allTextContents()).map(x=>x.trim());
+ const shown=[];
+ if(catalogue==='empty'){
+  assert.equal(await items.count(),3,'three coming soon cards');
+  assert.equal(await card.locator('.stop-packages > li.is-soon').count(),3,'all three marked coming soon');
+  assert.deepEqual(names,section,'coming soon cards match the empty packages section');
+  for(const n of names)assert.match(n,/coming soon/i,'coming soon wording');
+  assert.equal(await items.locator('a').count(),0,'coming soon cards link nowhere');
+ }else{
+  assert.equal(await items.count(),SEEDED.length,'one item per catalogue package');
+  assert.deepEqual([...names].sort(),[...SEEDED].sort(),'stop 7 lists the catalogue packages');
+  assert.deepEqual(names,section,'same packages, same order as the packages section');
+  assert.equal(await card.locator('.stop-packages > li.is-soon').count(),0,'no coming soon cards when the catalogue has packages');
+  for(let i=0;i<SEEDED.length;i++){
+   const a=items.nth(i).locator('a');const href=await a.getAttribute('href');
+   assert.match(href,/^\/packages\/\d+$/,`${names[i]} links to its package page`);
+   assert.match((await items.nth(i).locator('.stop-package-note').textContent()).trim(),/^€\d+\.\d\d \/ \d+ hours$/,`${names[i]} shows price and hours`);
+   assert.equal((await page.request.get(server.base+href)).status(),200,`${href} answers 200`);
+  }
+ }
+ for(let i=0;i<await items.count();i++){const b=await items.nth(i).boundingBox();assert.ok(await items.nth(i).isVisible()&&b.y>=0&&b.y+b.height<=viewport.height,`item ${i+1} visible on screen`);shown.push(names[i]);}
+ const button=card.locator('a.exp-button');assert.equal(await button.count(),1,'one booking button');
+ assert.equal((await button.innerText()).replace('↗','').trim(),'See packages');assert.equal(await button.getAttribute('href'),'/packages');
+ await page.screenshot({path:path.join(out,`book-${catalogue}-${tag(viewport)}.png`)});
+ await noSideways(page);
+ await button.click();await page.waitForURL('**/packages');
+ assert.equal((await page.request.get(server.base+'/packages')).status(),200);
+ await page.waitForTimeout(400);await context.close();
+ finish(viewport,errors,failed);
+ report.views.push({viewport,book:{catalogue,items:shown}});
+ const line=`PASS book ${tag(viewport)} ${catalogue} catalogue: stop 7's card, fully on screen, shows ${catalogue==='empty'?'the three "coming soon" cards':`the ${shown.length} catalogue packages (${shown.join(', ')}) linking to their pages`} and a See packages button that opens /packages; ${errors.length} console errors; ${failed.length} failed requests`;
+ report.lines.push(line);console.log(line);
+}
+
 try{
  if(!GROUPS.includes(group))throw Error(`Unknown group ${group}; known: ${GROUPS.join(' ')}`);
  server=await startServer();report.base=server.base;
@@ -359,6 +410,11 @@ try{
   else if(group==='cards')await cards(viewport);
   else if(group==='map')await journeyMap(viewport);
   else if(group==='keyboard')await keyboard(viewport);
+  else if(group==='book')await book(viewport,'empty');
+ }
+ if(group==='book'){
+  server.child.kill();server=await startServer(['--packages']);report.seededBase=server.base;
+  for(const viewport of views)await book(viewport,'filled');
  }
  report.pass=true;
 }catch(error){report.failure=error.stack||String(error);process.exitCode=1;console.error('FAIL '+group+': '+report.failure);}

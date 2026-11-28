@@ -10,6 +10,12 @@
 .stop-card h2{font-size:clamp(1.9rem,3.2vw,3.2rem);margin:0 0 12px;line-height:1.08}
 .stop-line{font-size:1rem;line-height:1.6;color:#e1e8ed;margin:0}
 .stop-card .exp-button{margin-top:22px}
+/* Stop 7: the packages from the catalogue, or three "coming soon" cards. */
+.stop-packages{display:grid;gap:8px;margin:18px 0 0;padding:0;list-style:none}
+.stop-package>a,.stop-package.is-soon{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 14px;border-radius:10px;background:#ffffff0d;border:1px solid #b8d2e51f;color:#e1e8ed;text-decoration:none}
+.stop-package>a:hover,.stop-package>a:focus-visible{border-color:var(--cyan,#00d4ff)}
+.stop-package-name{font-weight:600}
+.stop-package-note{font-size:.85rem;color:#b8c6d1;text-align:right}
 /* One card at a time: once the script marks the active stop, only its card shows.
    Without the script every card stays readable. */
 .flow-site[data-active-stop] .stop-card{transition:opacity .35s ease,visibility 0s linear .35s}
@@ -22,6 +28,10 @@
  .stop-card{top:auto;bottom:8svh;padding:20px;border-radius:14px}
  .stop-card h2{font-size:1.8rem}
  .stop-line{font-size:.9rem}
+ .stop-packages{gap:6px;margin-top:12px}
+ .stop-package>a,.stop-package.is-soon{padding:7px 12px;font-size:.85rem}
+ .stop-package-note{font-size:.75rem}
+ .stop-card .exp-button{margin-top:14px}
  .flow-still .journey-stop,.flow-site[data-media-status=error] .journey-stop,.flow-site[data-media-status=poster] .journey-stop{padding:8svh 20px 10svh}
 }
 @media(prefers-reduced-motion:reduce){.stop-card,.flow-site[data-active-stop] .stop-card,.flow-site[data-active-stop] .journey-stop.is-active .stop-card{backdrop-filter:none;-webkit-backdrop-filter:none;transition:none}}
