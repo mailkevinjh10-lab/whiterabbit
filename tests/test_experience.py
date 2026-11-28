@@ -18,7 +18,9 @@ def test_homepage_empty_database(client):
     assert len(data['ring']['cards']) == 12
     assert data['packages'] == []
     assert response.data.count(b'<h3>Package coming soon</h3>') == 3
-    assert response.data.count(b'data-chapter=') == 6
+    # GAPS.md G-07: the old opening chapters became the one seven-stop journey section.
+    assert response.data.count(b'data-chapter=') == 5
+    assert response.data.count(b'data-stop=') == 7
     assert b'Book your session' in response.data
 
 
@@ -120,7 +122,7 @@ def test_refinement_order_and_empty_film_collection(client):
     response = client.get('/')
     text = response.get_data(as_text=True)
     sections = re.findall(r'<section id="([^"]+)"[^>]*data-chapter=', text)
-    assert sections == ['summit', 'drop', 'arrival', 'ring', 'sessions', 'bansko']
+    assert sections == ['summit', 'journey', 'ring', 'sessions', 'bansko']
     data = manifest(response)
     assert len(data['films']['cards']) == len(EXPERIENCE['films']['moments']) == 5
     assert data['films']['cards'][0]['concept'] is True
@@ -161,3 +163,28 @@ def test_refinement_responsive_media(client):
     response = client.get('/static/' + journey['mobile_src'], headers={'Range': 'bytes=0-1023'})
     assert response.status_code == 206
     assert len(response.data) == 1024
+
+
+def test_homepage_renders_seven_stops_in_order_with_cards_and_posters(client):
+    """GAPS.md G-03/G-04/G-07: index.html is the seven-stop journey, each stop on its own slot."""
+    response = client.get('/')
+    text = response.get_data(as_text=True)
+    stops = EXPERIENCE['journey']['stops']
+    articles = re.findall(r'<article id="stop-([^"]+)" class="journey-stop" data-stop="([^"]+)" data-stop-index="(\d+)" data-start="([^"]+)" data-end="([^"]+)"', text)
+    assert [a[1] for a in articles] == ['arriving', 'gear', 'ride-up', 'top', 'run', 'back-in-town', 'book']
+    assert [a[0] for a in articles] == [a[1] for a in articles]
+    assert [int(a[2]) for a in articles] == list(range(7))
+    for (_, stop_id, _, start, end), stop in zip(articles, stops):
+        assert stop_id == stop['id']
+        assert float(start) == stop['clip']['start'] and float(end) == stop['clip']['end']
+        assert 0 <= float(start) < float(end)
+        assert f'>{stop["title"]}</h2>' in text
+        for line in stop['lines']:
+            assert f'<p class="stop-line">{line}</p>' in text
+    posters = re.findall(r'<img class="stop-poster" data-src="([^"]+)"', text)
+    assert len(posters) == 7
+    for src in posters:
+        assert client.get(src).status_code == 200, src
+    book = text.split('id="stop-book"', 1)[1].split('</article>', 1)[0]
+    assert 'href="/packages"' in book and 'See packages' in book
+    assert 'aria-label="Your day in Bansko, in 7 stops"' in text
