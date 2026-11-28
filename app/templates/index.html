@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
-{% block page_title %}Momentum Clips — Your best run. On film.{% endblock %}
-{% block meta_description %}Snowboard video production in Bansko. Ride the mountain, relive your film, and find your session.{% endblock %}
+{% block page_title %}{% if experience.showcase %}Momentum Clips — Showcase{% else %}Momentum Clips — Your best run. On film.{% endif %}{% endblock %}
+{% block meta_description %}{% if experience.showcase %}A scroll-driven journey built by Momentum Clips.{% else %}Snowboard video production in Bansko. Ride the mountain, relive your film, and find your session.{% endif %}{% endblock %}
 {% block core_css %}{% endblock %}
 {% block extra_css %}
 <link rel="preload" as="image" href="{{ url_for('static', filename=experience.journey.poster, v=experience_version) }}" fetchpriority="high">
@@ -12,7 +12,8 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='experience/css/textures.css', v=experience_version) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='experience/css/stops.css', v=experience_version) }}">
 {% endblock %}
-{% block navigation %}{% include 'includes/alpine_nav.html' %}{% endblock %}
+{# The showcase (GAPS.md G-10) has no navigation links and no Book button. #}
+{% block navigation %}{% if experience.showcase %}<a class="skip-link" href="#summit">Skip to content</a><nav class="exp-nav" aria-label="Main navigation" id="mainNav"><span class="exp-brand"><img src="{{ url_for('static', filename='images/logo.png') }}" alt=""><span>MOMENTUM<span class="brand-light">CLIPS</span></span></span></nav>{% else %}{% include 'includes/alpine_nav.html' %}{% endif %}{% endblock %}
 {% block content %}
 {% macro media_url(src) -%}{{ src if src.startswith(('https://','http://','/static/')) else url_for('static', filename=src, v=experience_version) }}{%- endmacro %}
 <div id="experience" class="flow-site" data-asset-base="{{ url_for('static', filename='') }}" data-version="{{ experience_version }}">
@@ -26,7 +27,7 @@
   <section id="summit" class="flow-section flow-hero" data-chapter="0" aria-labelledby="summit-title">
    <div class="flow-copy"><p class="exp-eyebrow">01 / Bansko, Bulgaria <span class="eyebrow-rule"></span></p>
     <h1 id="summit-title">{{ experience.hero.headline }}</h1><p class="exp-subline">{{ experience.hero.subline }}</p>
-    <div class="hero-actions"><a id="hero-book" class="exp-button" href="{{ url_for('main.packages') }}">{{ experience.hero.button }} <span aria-hidden="true">↗</span></a><a id="hero-message" class="exp-button exp-button-quiet" href="{{ url_for('main.contact') }}">{{ experience.hero.message_button }}</a><a class="flow-explore" href="#journey">Follow the day <span aria-hidden="true">↓</span></a></div>
+    <div class="hero-actions">{% if not experience.showcase %}<a id="hero-book" class="exp-button" href="{{ url_for('main.packages') }}">{{ experience.hero.button }} <span aria-hidden="true">↗</span></a><a id="hero-message" class="exp-button exp-button-quiet" href="{{ url_for('main.contact') }}">{{ experience.hero.message_button }}</a>{% endif %}<a class="flow-explore" href="#journey">Follow the day <span aria-hidden="true">↓</span></a></div>
    </div><span class="flow-location" aria-hidden="true">PIRIN MOUNTAINS / YOUR NEXT RUN</span>
   </section>
   {# Our own drawing of the day (GAPS.md G-06): one line from town up to the top
@@ -79,6 +80,7 @@
    <a class="flow-text-link" href="{{ url_for('main.gallery') }}">Explore the collection ↗</a>
    <noscript><p>Choose a film from <a href="{{ url_for('main.gallery') }}">the gallery</a>.</p></noscript>
   </section>
+  {% if not experience.showcase %}
   <section id="sessions" class="flow-section flow-sessions" data-chapter="4" aria-labelledby="sessions-title">
    <div class="flow-section-head"><div><p class="exp-eyebrow">05 / Your session</p><h2 id="sessions-title">{{ experience.gates.title }}</h2></div><p>You ride. We make it unforgettable.</p></div>
    <div class="flow-packages">{% for p in experience.packages %}<article class="flow-package" data-package="{{ loop.index0 }}"><div class="session-visual"><img src="{{ media_url(experience.gates.media[loop.index0 % 3].src) }}" alt="" loading="lazy" width="480" height="720"><span>CONCEPT / {{ '%02d'|format(loop.index) }}</span></div><span class="exp-eyebrow">SESSION 0{{ loop.index }}</span><h3>{{ p.name }}</h3><p class="exp-price">€{{ '%.2f'|format(p.price) }} <span>/ {{ p.duration }} hours</span></p><ul>{% for f in p.features %}<li>{{ f }}</li>{% endfor %}</ul><a class="exp-button" href="{{ p.link }}">Choose {{ p.name }} ↗</a></article>{% else %}{% for i in range(3) %}<article class="flow-package" data-package="{{ i }}"><span class="exp-eyebrow">SESSION 0{{ i+1 }}</span><h3>{{ experience.labels.empty_package }}</h3><p>{{ experience.labels.empty_package_note }}</p><a class="flow-text-link" href="{{ url_for('main.contact') }}">Get in touch ↗</a></article>{% endfor %}{% endfor %}</div>
@@ -87,6 +89,7 @@
    <div><p class="exp-eyebrow">06 / Make it yours</p><h2 id="finale-title">{{ experience.finale.headline }}</h2><p class="exp-subline">{{ experience.finale.subline }}</p><div class="closing-actions"><a class="exp-button" href="{{ url_for('main.packages') }}">{{ experience.finale.button }} ↗</a><a class="flow-text-link" href="{{ url_for('main.contact') }}">Talk to us ↗</a></div></div>
    {% if testimonials %}<figure class="flow-review"><blockquote>“{{ testimonials[0].testimonial_text }}”</blockquote><figcaption>{{ testimonials[0].client_name }} / {{ testimonials[0].rating }} out of 5</figcaption></figure>{% endif %}
   </section>
+  {% endif %}
  </div>
  <nav class="flow-progress" aria-label="Journey chapters">{% for chapter in experience.chapters %}<button type="button" data-go-chapter="{{ loop.index0 }}" aria-label="Go to {{ chapter }}"><span>{{ '%02d'|format(loop.index) }}</span></button>{% endfor %}</nav>
  <div class="flow-status"><span id="chapter-status">THE OPENING</span><button id="static-toggle" type="button">Still View</button><button id="play-descent" type="button" hidden>Play the descent</button></div>

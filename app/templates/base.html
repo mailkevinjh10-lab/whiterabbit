@@ -8,7 +8,7 @@
     <meta name="description" content="{% block meta_description %}Professional snowboard video production - We capture your epic moments on the slopes and create stunning highlight reels{% endblock %}">
     <meta name="keywords" content="{% block meta_keywords %}snowboard video, snowboarding footage, action sports videography, slope video production, snowboard cinematography, momentum clips{% endblock %}">
     <meta name="author" content="Momentum Clips">
-    <meta name="robots" content="index, follow">
+    <meta name="robots" content="{% block robots %}{{ 'noindex, nofollow' if showcase else 'index, follow' }}{% endblock %}">
     <link rel="canonical" href="{{ request.url }}">
     
     <!-- Open Graph / Facebook -->
@@ -25,8 +25,8 @@
     <meta property="twitter:description" content="{% block twitter_description %}Professional snowboard video production{% endblock %}">
     <meta property="twitter:image" content="{% block twitter_image %}{{ url_for('static', filename='images/og-image.jpg', _external=True) }}{% endblock %}">
     
-    <!-- JSON-LD Structured Data for Local Business -->
-    <script type="application/ld+json"{% if csp_nonce is defined %} nonce="{{ csp_nonce() }}"{% endif %}>
+    <!-- JSON-LD Structured Data for Local Business (not on the showcase, which is kept out of search) -->
+    {% if not showcase %}<script type="application/ld+json"{% if csp_nonce is defined %} nonce="{{ csp_nonce() }}"{% endif %}>
     {
         "@context": "https://schema.org",
         "@type": "LocalBusiness",
@@ -58,7 +58,7 @@
         },
         "serviceType": ["Video Production", "Snowboard Photography", "Action Sports Videography", "Drone Filming"]
     }
-    </script>
+    </script>{% endif %}
     
     <title>{% block page_title %}Momentum Clips - Professional Slope Footage & Editing{% endblock %}</title>
 
@@ -198,7 +198,7 @@
                     <h3 class="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Quick Links</h3>
                     <ul class="space-y-2 text-sm sm:text-base text-gray-400">
                         <li><a href="{{ url_for('main.index') }}" class="hover:text-white transition">Home</a></li>
-                        <li><a href="{{ url_for('main.packages') }}" class="hover:text-white transition">Packages</a></li>
+                        {% if not showcase %}<li><a href="{{ url_for('main.packages') }}" class="hover:text-white transition">Packages</a></li>{% endif %}
                         <li><a href="{{ url_for('main.gallery') }}" class="hover:text-white transition">Gallery</a></li>
                         <li><a href="{{ url_for('main.about') }}" class="hover:text-white transition">About Us</a></li>
                         <li><a href="{{ url_for('main.faq') }}" class="hover:text-white transition">FAQ</a></li>
@@ -212,7 +212,7 @@
                         <li class="flex items-start"><i class="fas fa-envelope mr-2 mt-1 flex-shrink-0"></i> <span class="break-all">{{ support_email }}</span></li>
                         <li><i class="fas fa-phone mr-2"></i> +353 873 684 392</li>
                         <li><i class="fas fa-map-marker-alt mr-2"></i> Bansko, Bulgaria</li>
-                        <li><i class="fas fa-clock mr-2"></i> Flexible hours - Book anytime!</li>
+                        {% if not showcase %}<li><i class="fas fa-clock mr-2"></i> Flexible hours - Book anytime!</li>{% endif %}
                     </ul>
                 </div>
 

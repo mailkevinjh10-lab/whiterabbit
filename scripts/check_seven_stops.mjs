@@ -2,7 +2,7 @@
  * Starts its own empty-database server on a free port, drives installed Chrome
  * through Playwright (found as scripts/check_video_journey.mjs finds it),
  * checks 1440x900 and 375x812, stops the server, exits non-zero on any failure.
- * Usage: node scripts/check_seven_stops.mjs --group scroll|reverse|fallback|cards|map|keyboard|book|thumb
+ * Usage: node scripts/check_seven_stops.mjs --group scroll|reverse|fallback|cards|map|keyboard|book|thumb|showcase|all
  */
 import fs from 'node:fs/promises';
 import {existsSync,readdirSync} from 'node:fs';
@@ -17,7 +17,7 @@ const out=path.join(root,'.runs/2026-11-28-run/evidence/seven-stops');
 const python=process.env.MOMENTUM_PYTHON||'C:/Users/Dan/dan_file/white-rabbit/.venv/Scripts/python.exe';
 const arg=process.argv.indexOf('--group');
 const group=arg>0?process.argv[arg+1]:'scroll';
-const GROUPS=['scroll','reverse','fallback','cards','map','keyboard','book','thumb'];
+const GROUPS=['scroll','reverse','fallback','cards','map','keyboard','book','thumb','showcase'];
 const views=group==='thumb'?[{width:375,height:812}]:[{width:1440,height:900},{width:375,height:812}];
 const EPS=.0015;
 await fs.mkdir(out,{recursive:true});
@@ -61,7 +61,7 @@ async function open(viewport,options={}){
 // Polling through evaluate keeps the page's policy free of unsafe-eval.
 async function until(page,fn,arg,tries=400){for(let i=0;i<tries;i++){try{if(await page.evaluate(fn,arg))return;}catch(e){if(!e.message.includes('Execution context was destroyed'))throw e;}await page.waitForTimeout(60);}throw Error('Browser condition timed out: '+fn.toString());}
 const frames=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
-async function load(page){await page.goto(server.base+'/',{waitUntil:'domcontentloaded'});await until(page,()=>!!window.__experience&&window.__experience.frames>1);}
+async function load(page,route='/'){await page.goto(server.base+route,{waitUntil:'domcontentloaded'});await until(page,()=>!!window.__experience&&window.__experience.frames>1);}
 const manifest=page=>page.evaluate(()=>JSON.parse(document.getElementById('experience-data').textContent).journey.stops);
 // Scroll positions inside each stop's span, measured from the rendered layout.
 const samplePoints=page=>page.evaluate(()=>{
@@ -436,11 +436,75 @@ async function thumb(viewport){
  report.lines.push(line);console.log(line);
 }
 
+// The showcase switch (GAPS.md G-10): /showcase plays the same seven stops with
+// every booking part off, and tells search engines not to index it.
+const SHOWCASE_CLOSING='Built by Momentum Clips.';
+async function showcase(viewport){
+ const {context,page,errors,failed}=await open(viewport);
+ const response=await page.goto(server.base+'/showcase',{waitUntil:'domcontentloaded'});
+ assert.equal(response.status(),200,'/showcase answers 200');
+ const header=response.headers()['x-robots-tag']||'';assert.match(header,/noindex/,'X-Robots-Tag header says noindex');
+ await until(page,()=>!!window.__experience&&window.__experience.frames>1);
+ await until(page,()=>window.__experience.mode==='video'&&window.__experience.video?.ready);
+ const robots=await page.locator('meta[name="robots"]').getAttribute('content');assert.match(robots,/noindex/,'robots meta says noindex');
+ assert.equal(await page.locator('script[type="application/ld+json"]').count(),0,'no business listing data on the showcase');
+ // The same seven stops as the homepage, in the same order, with the same clips.
+ const home=await context.request.get(server.base+'/');const homeStops=JSON.parse((await home.text()).match(/id="experience-data"[^>]*>([\s\S]*?)<\/script>/)[1]).journey.stops;
+ const stops=await manifest(page),ids=stops.map(s=>s.id);
+ assert.equal(stops.length,7,'seven stops in the manifest');assert.equal(await page.locator('[data-stop]').count(),7,'seven stop sections on the page');
+ assert.deepEqual(ids,homeStops.map(s=>s.id),'same stops as the homepage');
+ assert.deepEqual(stops.map(s=>s.clip),homeStops.map(s=>s.clip),'same clips as the homepage');
+ assert.equal(await page.locator('#journey-map [data-go-stop]').count(),7,'seven map markers');
+ const samples=[],shots=new Set();
+ for(const y of await samplePoints(page)){
+  const s=await at(page,y);samples.push(s);const stop=stops[s.stop];
+  assert.equal(s.stopId,stop.id);
+  assert.ok(s.current>=stop.clip.start-EPS&&s.current<=stop.clip.end+EPS,`${stop.id}: film time ${s.current} outside ${stop.clip.start}-${stop.clip.end}`);
+  if(!shots.has(stop.id)){shots.add(stop.id);await page.screenshot({path:path.join(out,`showcase-${tag(viewport)}-${s.stop+1}-${stop.id}.png`)});}
+ }
+ const order=collapse(samples.map(s=>s.stopId));assert.deepEqual(order,ids,'stops active in order');
+ // Stop 7's card: the closing line only, no button, no packages.
+ const card=page.locator(`[data-stop="${ids[6]}"] .stop-card`);
+ await until(page,id=>getComputedStyle(document.querySelector(`[data-stop="${id}"] .stop-card`)).opacity==='1',ids[6]);
+ assert.equal((await card.locator('h2').textContent()).trim(),SHOWCASE_CLOSING,'stop 7 card says who built it');
+ assert.equal(await card.locator('h2').isVisible(),true,'closing line visible');
+ assert.equal(await card.locator('a, button').count(),0,'stop 7 card has no button');
+ assert.equal(await card.locator('.stop-line').count(),0,'stop 7 card has nothing else');
+ // No booking parts anywhere on the page.
+ assert.equal(await page.locator('.stop-packages, .stop-package, #sessions, .flow-package, .exp-price, .exp-book, #hero-book, #hero-message').count(),0,'no packages, prices or booking buttons');
+ const links=await page.evaluate(()=>[...document.querySelectorAll('a, button')].map(e=>({text:e.innerText.trim(),href:e.getAttribute('href')||''})));
+ const booking=links.filter(l=>/\bbook\b|message us|see packages|choose /i.test(l.text)||/^\/(packages|payment|booking|contact)\b/.test(l.href));
+ assert.deepEqual(booking,[],'no Book, Message or package links');
+ const text=await page.evaluate(()=>document.body.innerText),html=await page.content();
+ assert.ok(!/€|\bEUR\b|\bprice/i.test(text),'no prices in the page text');
+ assert.ok(!html.includes('€'),'no prices in the page source');
+ assert.ok(!/\bbook\b/i.test(text),'no booking wording in the page text');
+ assert.equal(await page.locator('#journey-map').isVisible(),true,'journey map shown');
+ await noSideways(page);
+ await page.screenshot({path:path.join(out,`showcase-${tag(viewport)}-stop7.png`)});
+ // Left out of the sitemap and of the homepage navigation.
+ const sitemap=await (await context.request.get(server.base+'/sitemap.xml')).text();
+ assert.ok(sitemap.includes('<urlset')&&!sitemap.includes('/showcase'),'sitemap leaves out /showcase');
+ assert.ok(!(await home.text()).includes('href="/showcase"'),'homepage does not link to /showcase');
+ await page.waitForTimeout(400);await context.close();
+ finish(viewport,errors,failed);
+ report.views.push({viewport,showcase:{order,robots,header,links:links.length,samples:samples.length}});
+ const line=`PASS showcase ${tag(viewport)}: /showcase plays the homepage's seven stops in order (${order.join(', ')}) with film time inside each stop at ${samples.length} positions; stop 7 card reads "${SHOWCASE_CLOSING}" with no button; 0 Book/Message/package links among ${links.length} links and buttons, no packages section, no prices; robots meta "${robots}", X-Robots-Tag "${header}"; not in the sitemap or the homepage; ${errors.length} console errors; ${failed.length} failed requests`;
+ report.lines.push(line);console.log(line);
+}
+
 try{
- if(!GROUPS.includes(group))throw Error(`Unknown group ${group}; known: ${GROUPS.join(' ')}`);
+ if(group!=='all'&&!GROUPS.includes(group))throw Error(`Unknown group ${group}; known: ${GROUPS.join(' ')} all`);
  server=await startServer();report.base=server.base;
  browser=await pw.chromium.launch({channel:'chrome',headless:true});
- for(const viewport of views){
+ if(group==='all'){
+  // Every group in turn, each in its own process, so each keeps its own report.
+  for(const g of GROUPS){
+   const code=await new Promise(resolve=>{const c=spawn(process.execPath,[fileURLToPath(import.meta.url),'--group',g],{stdio:'inherit'});c.on('exit',resolve);});
+   report.lines.push(`${code===0?'PASS':'FAIL'} group ${g}`);if(code!==0)throw Error(`group ${g} failed`);
+  }
+ }
+ else for(const viewport of views){
   if(group==='scroll')await walk(viewport,'scroll');
   else if(group==='reverse')await walk(viewport,'reverse');
   else if(group==='fallback')await fallback(viewport);
@@ -449,6 +513,7 @@ try{
   else if(group==='keyboard')await keyboard(viewport);
   else if(group==='book')await book(viewport,'empty');
   else if(group==='thumb')await thumb(viewport);
+  else if(group==='showcase')await showcase(viewport);
  }
  if(group==='book'){
   server.child.kill();server=await startServer(['--packages']);report.seededBase=server.base;

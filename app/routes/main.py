@@ -185,6 +185,24 @@ def tour_question():
     return render_template('tour_question.html')
 
 
+@main_bp.route('/showcase')
+def showcase():
+    """The showcase switch (GAPS.md G-10): the homepage journey with no booking parts.
+
+    Kept out of search, the sitemap and the navigation: it is shown to a resort.
+    """
+    from app.experience.content import build_experience, VERSION
+    from app.experience.public import showcase_experience
+    experience = showcase_experience(build_experience(
+        Video.get_featured_videos(limit=6), [], url_for('main.gallery'),
+        lambda ident: url_for('main.package_detail', package_id=ident)))
+    response = current_app.make_response(render_template(
+        'index.html', experience=experience, experience_version=VERSION,
+        testimonials=[], showcase=True))
+    response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+    return response
+
+
 @main_bp.route('/feedback', methods=['GET', 'POST'])
 @limiter.limit("10 per hour")
 def feedback():
