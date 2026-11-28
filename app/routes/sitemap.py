@@ -21,6 +21,8 @@ def sitemap():
         {'loc': url_for('main.gallery', _external=True), 'priority': '0.9', 'changefreq': 'daily'},
         {'loc': url_for('main.about', _external=True), 'priority': '0.8', 'changefreq': 'monthly'},
         {'loc': url_for('main.contact', _external=True), 'priority': '0.8', 'changefreq': 'monthly'},
+        {'loc': url_for('main.faq', _external=True), 'priority': '0.7', 'changefreq': 'monthly'},
+        {'loc': url_for('main.tour_question', _external=True), 'priority': '0.7', 'changefreq': 'monthly'},
         {'loc': url_for('auth.login', _external=True), 'priority': '0.5', 'changefreq': 'monthly'},
         {'loc': url_for('auth.register', _external=True), 'priority': '0.6', 'changefreq': 'monthly'},
     ]

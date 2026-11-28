@@ -179,6 +179,12 @@ def faq():
     return render_template('faq.html')
 
 
+@main_bp.route('/is-this-a-snowboard-tour')
+def tour_question():
+    """The tour question page (GAPS.md G-02): we film your day, we do not run tours."""
+    return render_template('tour_question.html')
+
+
 @main_bp.route('/feedback', methods=['GET', 'POST'])
 @limiter.limit("10 per hour")
 def feedback():

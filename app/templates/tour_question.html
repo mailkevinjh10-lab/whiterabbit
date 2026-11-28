@@ -1,0 +1,12 @@
+{% extends 'public_base.html' %}
+{% block page_title %}Is this a Bansko snowboard tour?{% endblock %}
+{% block title %}Is this a Bansko snowboard tour?{% endblock %}
+{% block page_content %}
+<header class="ap-intro"><div><h1>Is this a Bansko snowboard tour?</h1></div></header>
+<section class="ap-section tour-question">
+<p>No. You ride your own day, wherever you like. We come along and film it.</p>
+<p>We are a film crew. We are not guides or instructors, and we do not run tours or lessons.</p>
+<p>You bring your own lift pass and kit. You go home with your holiday on film.</p>
+<a class="exp-button" href="{{ url_for('main.packages') }}">See packages</a>
+</section>
+{% endblock %}
