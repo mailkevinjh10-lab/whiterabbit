@@ -6,6 +6,9 @@ Database package/video/testimonial copy stays managed by the existing admin.
 from copy import deepcopy
 
 VERSION = 'bansko-texture-1'
+
+# Where every printed sticker link (/s/<code>) sends people. Change it here only.
+STICKER_TARGET = '/'
 EXPERIENCE = {
     'journey': {
         'mode': 'video',  # 'procedural' restores the previous terrain/rider engine.

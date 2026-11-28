@@ -13,6 +13,16 @@ import hashlib
 
 main_bp = Blueprint('main', __name__)
 
+STICKER_CODE = re.compile(r'[A-Za-z0-9-]{1,32}')
+
+
+@main_bp.route('/s/', defaults={'code': ''})
+@main_bp.route('/s/<path:code>')
+def sticker(code):
+    """Printed sticker link: every code, known or not, is sent to the one target."""
+    from app.experience.content import STICKER_TARGET
+    return redirect(STICKER_TARGET, code=302)
+
 
 @main_bp.route('/')
 def index():
