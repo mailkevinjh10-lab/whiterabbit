@@ -1,5 +1,5 @@
 {
- "date": "2026-11-28T13:54:18.915Z",
+ "date": "2026-11-28T14:00:14.613Z",
  "source": "GAPS.md G-08",
  "profile": {
   "viewport": {
@@ -16,23 +16,23 @@
  "runs": [
   {
    "run": 1,
-   "firstScreenMs": 1970,
+   "firstScreenMs": 1684,
    "headline": "We film your best run.",
    "button": "Book your session ↗",
-   "bytesBeforeFirstScreen": 213709,
+   "bytesBeforeFirstScreen": 154895,
    "filmRequestedBefore": [],
    "resources": [
     {
      "url": "/",
      "type": "Document",
-     "bytes": 8122,
+     "bytes": 8120,
      "finished": true
     },
     {
      "url": "/static/experience/media/bansko-journey-poster.webp?v=bansko-texture-1",
      "type": "Image",
-     "bytes": 56461,
-     "finished": true
+     "bytes": 44029,
+     "finished": false
     },
     {
      "url": "/static/experience/fonts/montserrat-latin.woff2?v=bansko-2",
@@ -85,7 +85,7 @@
     {
      "url": "/static/images/logo.png",
      "type": "Image",
-     "bytes": 39577,
+     "bytes": 24577,
      "finished": false
     },
     {
@@ -109,8 +109,8 @@
     {
      "url": "/static/experience/textures/bansko-contours.webp?v=bansko-texture-1",
      "type": "Image",
-     "bytes": 19072,
-     "finished": true
+     "bytes": 0,
+     "finished": false
     },
     {
      "url": "/static/experience/fonts/inter-latin.woff2?v=bansko-2",
@@ -121,18 +121,18 @@
     {
      "url": "/static/experience/fonts/orbitron-latin.woff2?v=bansko-2",
      "type": "Font",
-     "bytes": 12308,
-     "finished": true
+     "bytes": 0,
+     "finished": false
     }
    ],
-   "kbBeforeFirstScreen": 208.7
+   "kbBeforeFirstScreen": 151.3
   },
   {
    "run": 2,
-   "firstScreenMs": 1496,
+   "firstScreenMs": 1311,
    "headline": "We film your best run.",
    "button": "Book your session ↗",
-   "bytesBeforeFirstScreen": 193901,
+   "bytesBeforeFirstScreen": 175904,
    "filmRequestedBefore": [],
    "resources": [
     {
@@ -144,8 +144,8 @@
     {
      "url": "/static/experience/media/bansko-journey-poster.webp?v=bansko-texture-1",
      "type": "Image",
-     "bytes": 56461,
-     "finished": true
+     "bytes": 51000,
+     "finished": false
     },
     {
      "url": "/static/experience/fonts/montserrat-latin.woff2?v=bansko-2",
@@ -198,7 +198,7 @@
     {
      "url": "/static/images/logo.png",
      "type": "Image",
-     "bytes": 32077,
+     "bytes": 27577,
      "finished": false
     },
     {
@@ -222,8 +222,8 @@
     {
      "url": "/static/experience/textures/bansko-contours.webp?v=bansko-texture-1",
      "type": "Image",
-     "bytes": 19072,
-     "finished": true
+     "bytes": 11036,
+     "finished": false
     },
     {
      "url": "/static/experience/fonts/inter-latin.woff2?v=bansko-2",
@@ -238,26 +238,26 @@
      "finished": false
     }
    ],
-   "kbBeforeFirstScreen": 189.4
+   "kbBeforeFirstScreen": 171.8
   },
   {
    "run": 3,
-   "firstScreenMs": 1436,
+   "firstScreenMs": 1263,
    "headline": "We film your best run.",
    "button": "Book your session ↗",
-   "bytesBeforeFirstScreen": 140821,
+   "bytesBeforeFirstScreen": 142602,
    "filmRequestedBefore": [],
    "resources": [
     {
      "url": "/",
      "type": "Document",
-     "bytes": 8123,
+     "bytes": 8124,
      "finished": true
     },
     {
      "url": "/static/experience/media/bansko-journey-poster.webp?v=bansko-texture-1",
      "type": "Image",
-     "bytes": 24529,
+     "bytes": 47029,
      "finished": false
     },
     {
@@ -311,7 +311,7 @@
     {
      "url": "/static/images/logo.png",
      "type": "Image",
-     "bytes": 30000,
+     "bytes": 1500,
      "finished": false
     },
     {
@@ -329,13 +329,13 @@
     {
      "url": "/static/experience/textures/alpine-grain.png?v=bansko-texture-1",
      "type": "Image",
-     "bytes": 10756,
-     "finished": true
+     "bytes": 9000,
+     "finished": false
     },
     {
      "url": "/static/experience/textures/bansko-contours.webp?v=bansko-texture-1",
      "type": "Image",
-     "bytes": 0,
+     "bytes": 9536,
      "finished": false
     },
     {
@@ -351,12 +351,12 @@
      "finished": false
     }
    ],
-   "kbBeforeFirstScreen": 137.5
+   "kbBeforeFirstScreen": 139.3
   }
  ],
  "worst": {
-  "firstScreenMs": 1970,
-  "kbBeforeFirstScreen": 208.7,
+  "firstScreenMs": 1684,
+  "kbBeforeFirstScreen": 171.8,
   "filmRequestedBefore": []
  },
  "limits": {
@@ -364,7 +364,7 @@
   "maxKb": 400
  },
  "pass": true,
- "base": "http://127.0.0.1:53055",
+ "base": "http://127.0.0.1:51015",
  "failures": [],
- "line": "PASS first screen at 375x812, slow phone (1.6 Mbps/750 Kbps/150 ms/CPU x4), 3 runs: worst 1970 ms (limit 2500 ms); worst 208.7 KB before it (limit under 400 KB); film requested before it: none"
+ "line": "PASS first screen at 375x812, slow phone (1.6 Mbps/750 Kbps/150 ms/CPU x4), 3 runs: worst 1684 ms (limit 2500 ms); worst 171.8 KB before it (limit under 400 KB); film requested before it: none"
 }
