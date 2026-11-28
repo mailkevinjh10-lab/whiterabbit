@@ -2,7 +2,7 @@
  * Starts its own empty-database server on a free port, drives installed Chrome
  * through Playwright (found as scripts/check_video_journey.mjs finds it),
  * checks 1440x900 and 375x812, stops the server, exits non-zero on any failure.
- * Usage: node scripts/check_seven_stops.mjs --group scroll|reverse|fallback
+ * Usage: node scripts/check_seven_stops.mjs --group scroll|reverse|fallback|cards
  */
 import fs from 'node:fs/promises';
 import {existsSync,readdirSync} from 'node:fs';
@@ -17,7 +17,7 @@ const out=path.join(root,'.runs/2026-11-28-run/evidence/seven-stops');
 const python=process.env.MOMENTUM_PYTHON||'C:/Users/Dan/dan_file/white-rabbit/.venv/Scripts/python.exe';
 const arg=process.argv.indexOf('--group');
 const group=arg>0?process.argv[arg+1]:'scroll';
-const GROUPS=['scroll','reverse','fallback'];
+const GROUPS=['scroll','reverse','fallback','cards'];
 const views=[{width:1440,height:900},{width:375,height:812}];
 const EPS=.0015;
 await fs.mkdir(out,{recursive:true});
@@ -159,6 +159,54 @@ async function fallback(viewport){
  report.views.push({viewport,reduced:true,blocked:true});
 }
 
+// Card wording comes straight from GAPS.md G-04, not from the manifest under test.
+async function cardWording(){
+ const gaps=await fs.readFile(path.join(root,'GAPS.md'),'utf8');
+ const section=gaps.split(/^## /m).find(x=>x.startsWith('G-04'));assert.ok(section,'GAPS.md has G-04');
+ const cards=[...section.matchAll(/^\d+\. `([^`]+)` \/ `([^`]+)`(?: Button: `([^`]+)`)?/gm)].map(m=>({title:m[1],line:m[2],button:m[3]||null}));
+ assert.equal(cards.length,7,'G-04 lists seven cards');return cards;
+}
+async function cards(viewport){
+ const wording=await cardWording();
+ const {context,page,errors,failed}=await open(viewport);
+ await load(page);
+ await until(page,()=>window.__experience.mode==='video'&&window.__experience.video?.ready);
+ const stops=await manifest(page);assert.equal(stops.length,7,'seven stops in the manifest');
+ assert.equal(await page.locator('.stop-card').count(),7,'seven cards on the page');
+ // Positions from just after the stop's top reaches mid-screen (when it turns
+ // active; stop 1 is also active over the hero, where its card is not yet in
+ // view) to just before the next stop takes over.
+ const spans=await page.evaluate(()=>{const half=innerHeight*.5,r=[...document.querySelectorAll('[data-stop]')].map(el=>el.getBoundingClientRect());
+  return r.map((b,i)=>[b.top+scrollY-half,i<r.length-1?r[i+1].top+scrollY-half:b.bottom+scrollY-half]);});
+ const seen=[];
+ for(const [i,stop] of stops.entries()){
+  for(const f of [.04,.5,.94]){
+   const [a,b]=spans[i],s=await at(page,Math.round(a+(b-a)*f));assert.equal(s.stopId,stop.id,`stop ${stop.id} active at sample ${f}`);
+   // Wait for the card fade to settle, then count what is showing.
+   await until(page,()=>{const cs=[...document.querySelectorAll('.stop-card')].map(c=>getComputedStyle(c));return cs.every(c=>c.opacity==='1'||c.opacity==='0')&&cs.filter(c=>c.visibility==='visible'&&c.opacity!=='0').length===1;});
+   const shown=await page.evaluate(()=>[...document.querySelectorAll('[data-stop]')].filter(el=>{const c=getComputedStyle(el.querySelector('.stop-card'));return c.visibility==='visible'&&Number(c.opacity)>0;}).map(el=>el.dataset.stop));
+   assert.deepEqual(shown,[stop.id],`only ${stop.id}'s card shows`);
+   const card=page.locator(`[data-stop="${stop.id}"] .stop-card`);
+   assert.equal(await card.isVisible(),true,`${stop.id} card visible`);
+   const box=await card.boundingBox();assert.ok(box&&box.y<viewport.height&&box.y+box.height>0,`${stop.id} card on screen`);
+   const want=wording[i];
+   assert.equal((await card.locator('h2').textContent()).trim(),want.title,`${stop.id} title`);
+   const lines=(await card.locator('.stop-line').allTextContents()).map(x=>x.trim());
+   assert.deepEqual(lines,[want.line],`${stop.id} line`);
+   const buttons=card.locator('a.exp-button');
+   if(want.button){assert.equal(await buttons.count(),1);assert.equal((await buttons.innerText()).replace('↗','').trim(),want.button,`${stop.id} button`);assert.equal(await buttons.getAttribute('href'),'/packages');}
+   else assert.equal(await buttons.count(),0,`${stop.id} has no button`);
+   if(f===.5){await page.screenshot({path:path.join(out,`cards-${tag(viewport)}-${i+1}-${stop.id}.png`)});seen.push({stop:stop.id,title:want.title,line:want.line,button:want.button,shown});}
+  }
+ }
+ await noSideways(page);
+ await page.waitForTimeout(400);await context.close();
+ finish(viewport,errors,failed);
+ report.views.push({viewport,cards:seen});
+ const line=`PASS cards ${tag(viewport)}: at 21 positions the active stop's card shows the exact G-04 title and line (stop 7 with its See packages button to /packages) and it is the only card showing; ${errors.length} console errors; ${failed.length} failed requests`;
+ report.lines.push(line);console.log(line);
+}
+
 try{
  if(!GROUPS.includes(group))throw Error(`Unknown group ${group}; known: ${GROUPS.join(' ')}`);
  server=await startServer();report.base=server.base;
@@ -167,6 +215,7 @@ try{
   if(group==='scroll')await walk(viewport,'scroll');
   else if(group==='reverse')await walk(viewport,'reverse');
   else if(group==='fallback')await fallback(viewport);
+  else if(group==='cards')await cards(viewport);
  }
  report.pass=true;
 }catch(error){report.failure=error.stack||String(error);process.exitCode=1;console.error('FAIL '+group+': '+report.failure);}

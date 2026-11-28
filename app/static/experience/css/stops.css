@@ -1,19 +1,27 @@
 /* The seven stops of the journey (GAPS.md G-03). The fixed film plays behind
    them; each stop's poster shows in Still View or when the film is unavailable. */
 .journey-stops{padding:0}
-.journey-stop{position:relative;display:flex;align-items:center;min-height:calc(70svh + var(--stop-length,1) * 18svh);padding:12svh 6vw;overflow:hidden}
+/* The card is sticky inside its stop: it is on screen the moment the stop turns
+   active (stop top at mid-screen) and holds near the middle while the stop plays.
+   overflow:clip, not hidden, so the stop does not become a sticky scroll box. */
+.journey-stop{position:relative;display:flex;align-items:flex-start;min-height:calc(70svh + var(--stop-length,1) * 18svh);padding:10svh 6vw 12svh;overflow:clip}
 .stop-poster{display:none}
-.stop-card{position:relative;z-index:1;width:min(100%,460px);padding:26px 28px;border-radius:18px;background:#050816b8;border:1px solid #b8d2e526;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.stop-card{position:sticky;top:calc(50svh - 140px);z-index:1;width:min(100%,460px);padding:26px 28px;border-radius:18px;background:#050816b8;border:1px solid #b8d2e526;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .stop-card h2{font-size:clamp(1.9rem,3.2vw,3.2rem);margin:0 0 12px;line-height:1.08}
 .stop-line{font-size:1rem;line-height:1.6;color:#e1e8ed;margin:0}
 .stop-card .exp-button{margin-top:22px}
+/* One card at a time: once the script marks the active stop, only its card shows.
+   Without the script every card stays readable. */
+.flow-site[data-active-stop] .stop-card{transition:opacity .35s ease,visibility 0s linear .35s}
+.flow-site[data-active-stop] .journey-stop:not(.is-active) .stop-card{opacity:0;visibility:hidden}
+.flow-site[data-active-stop] .journey-stop.is-active .stop-card{transition:opacity .35s ease,visibility 0s}
 .flow-still .stop-poster,.flow-site[data-media-status=error] .stop-poster,.flow-site[data-media-status=poster] .stop-poster{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.72)}
 .flow-still .journey-stop,.flow-site[data-media-status=error] .journey-stop,.flow-site[data-media-status=poster] .journey-stop{min-height:82svh;background:#101c30}
 @media(max-width:767px){
- .journey-stop{align-items:flex-end;padding:56svh 20px 10svh}
- .stop-card{padding:20px;border-radius:14px}
+ .journey-stop{align-items:flex-end;padding:8svh 20px 10svh}
+ .stop-card{top:auto;bottom:8svh;padding:20px;border-radius:14px}
  .stop-card h2{font-size:1.8rem}
  .stop-line{font-size:.9rem}
- .flow-still .journey-stop,.flow-site[data-media-status=error] .journey-stop,.flow-site[data-media-status=poster] .journey-stop{padding:40svh 20px 8svh}
+ .flow-still .journey-stop,.flow-site[data-media-status=error] .journey-stop,.flow-site[data-media-status=poster] .journey-stop{padding:8svh 20px 10svh}
 }
-@media(prefers-reduced-motion:reduce){.stop-card{backdrop-filter:none;-webkit-backdrop-filter:none}}
+@media(prefers-reduced-motion:reduce){.stop-card,.flow-site[data-active-stop] .stop-card,.flow-site[data-active-stop] .journey-stop.is-active .stop-card{backdrop-filter:none;-webkit-backdrop-filter:none;transition:none}}
