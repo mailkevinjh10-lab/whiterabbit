@@ -40,6 +40,8 @@
 .map-marker[aria-current=step] .map-dot{background:var(--cyan,#00d4ff);border-color:var(--cyan,#00d4ff);transform:scale(1.35);box-shadow:0 0 12px #00d4ffaa}
 .map-label{position:absolute;top:calc(100% - 2px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:#e1e8ed;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .25s ease;pointer-events:none}
 .map-marker[aria-current=step] .map-label,.map-marker:hover .map-label,.map-marker:focus-visible .map-label{opacity:1}
+/* Keyboard users see which marker has focus: a tight ring around the dot. */
+.map-marker:focus-visible{outline:2px solid var(--cyan,#00d4ff);outline-offset:1px}
 .journey-map li:first-child .map-label{left:0;transform:none}
 .journey-map li:last-child .map-label{left:auto;right:0;transform:none}
 @media(max-width:767px){

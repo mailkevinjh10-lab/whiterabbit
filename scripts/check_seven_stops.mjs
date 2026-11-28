@@ -2,7 +2,7 @@
  * Starts its own empty-database server on a free port, drives installed Chrome
  * through Playwright (found as scripts/check_video_journey.mjs finds it),
  * checks 1440x900 and 375x812, stops the server, exits non-zero on any failure.
- * Usage: node scripts/check_seven_stops.mjs --group scroll|reverse|fallback|cards|map
+ * Usage: node scripts/check_seven_stops.mjs --group scroll|reverse|fallback|cards|map|keyboard
  */
 import fs from 'node:fs/promises';
 import {existsSync,readdirSync} from 'node:fs';
@@ -17,7 +17,7 @@ const out=path.join(root,'.runs/2026-11-28-run/evidence/seven-stops');
 const python=process.env.MOMENTUM_PYTHON||'C:/Users/Dan/dan_file/white-rabbit/.venv/Scripts/python.exe';
 const arg=process.argv.indexOf('--group');
 const group=arg>0?process.argv[arg+1]:'scroll';
-const GROUPS=['scroll','reverse','fallback','cards','map'];
+const GROUPS=['scroll','reverse','fallback','cards','map','keyboard'];
 const views=[{width:1440,height:900},{width:375,height:812}];
 const EPS=.0015;
 await fs.mkdir(out,{recursive:true});
@@ -280,6 +280,74 @@ async function journeyMap(viewport){
  report.lines.push(line);console.log(line);
 }
 
+// Keyboard alone: every marker is a real button with a spoken name, Tab reaches
+// all seven in order, focus is visible, and Enter or Space scrolls to the stop.
+const focused=page=>page.evaluate(()=>{const a=document.activeElement;return a?.closest?.('#journey-map')?a.dataset.mapStop||null:null;});
+async function keyboard(viewport){
+ const labels=await mapLabels();
+ const {context,page,errors,failed}=await open(viewport);
+ await load(page);
+ await until(page,()=>window.__experience.mode==='video'&&window.__experience.video?.ready);
+ const stops=await manifest(page);assert.equal(stops.length,7,'seven stops in the manifest');
+ const markers=page.locator('#journey-map [data-go-stop]');assert.equal(await markers.count(),7,'seven markers');
+ const names=[];
+ for(const [i,want] of labels.entries()){
+  const m=markers.nth(i);
+  const info=await m.evaluate(b=>({tag:b.tagName,type:b.getAttribute('type'),role:b.getAttribute('role'),tabindex:b.getAttribute('tabindex'),disabled:b.disabled,id:b.dataset.mapStop}));
+  assert.equal(info.tag,'BUTTON',`marker ${i+1} is a button element`);assert.equal(info.type,'button');
+  assert.equal(info.role,null,'no role override');assert.ok(info.tabindex===null||Number(info.tabindex)>=0,'not taken out of the tab order');assert.equal(info.disabled,false);
+  const name=`Go to stop ${i+1} of 7: ${want.label}`;
+  // The accessibility tree, not the markup, decides what a screen reader says.
+  const byRole=page.getByRole('button',{name,exact:true});
+  assert.equal(await byRole.count(),1,`one button named "${name}"`);
+  assert.equal(await byRole.getAttribute('data-map-stop'),want.id,`"${name}" is ${want.id}'s marker`);
+  names.push({id:want.id,name});
+ }
+ const cdp=await context.newCDPSession(page);await cdp.send('Accessibility.enable');
+ const {nodes}=await cdp.send('Accessibility.getFullAXTree');await cdp.detach();
+ const axButtons=nodes.filter(n=>!n.ignored&&n.role?.value==='button').map(n=>n.name?.value);
+ for(const n of names)assert.equal(axButtons.filter(x=>x===n.name).length,1,`accessibility tree lists button "${n.name}" once`);
+ // Tab from the top of the page until all seven markers have had focus.
+ await page.evaluate(()=>{scrollTo({top:0,behavior:'instant'});document.activeElement?.blur();});await frames(page);
+ await until(page,()=>window.__experience.stopId==='arriving'&&getComputedStyle(document.getElementById('journey-map')).opacity==='1');
+ const order=[];let presses=0;
+ while(order.length<7&&presses<120){await page.keyboard.press('Tab');presses++;const id=await focused(page);if(id&&order.at(-1)!==id)order.push(id);}
+ assert.deepEqual(order,labels.map(l=>l.id),'Tab reaches the seven markers in journey order');
+ // Focus is visible: a ring is drawn on the focused marker.
+ const ring=await markers.nth(6).evaluate(b=>{const c=getComputedStyle(b);return {style:c.outlineStyle,width:parseFloat(c.outlineWidth),focusVisible:b.matches(':focus-visible')};});
+ assert.equal(ring.focusVisible,true,'marker matches :focus-visible after Tab');
+ assert.ok(ring.style!=='none'&&ring.width>=2,`focus ring drawn (${ring.style} ${ring.width}px)`);
+ await page.screenshot({path:path.join(out,`keyboard-${tag(viewport)}-focus-ring.png`)});
+ // Shift+Tab walks back to the first marker.
+ for(let n=0;n<6;n++)await page.keyboard.press('Shift+Tab');
+ assert.equal(await focused(page),'arriving','Shift+Tab walks back to the first marker');
+ // Activate markers with Enter and Space, moving between them with Tab and Shift+Tab only.
+ let at=0;const chosen=[];
+ for(const [k,i] of [3,6,0,5,1,4,2].entries()){
+  const id=stops[i].id,key=k%2?'Space':'Enter';
+  while(at<i){await page.keyboard.press('Tab');at++;}while(at>i){await page.keyboard.press('Shift+Tab');at--;}
+  assert.equal(await focused(page),id,`focus on ${id}'s marker before ${key}`);
+  await page.keyboard.press(key);
+  await until(page,id=>window.__experience.stopId===id,id);
+  let y=-1;for(let n=0;n<100;n++){await page.waitForTimeout(120);const now=await page.evaluate(()=>scrollY);if(now===y)break;y=now;}
+  const s=await page.evaluate(()=>({stopId:window.__experience.stopId,y:scrollY}));
+  assert.equal(s.stopId,id,`${key} on ${id}'s marker lands on ${id}`);
+  await until(page,id=>getComputedStyle(document.querySelector(`[data-stop="${id}"] .stop-card`)).opacity==='1',id);
+  const box=await page.locator(`[data-stop="${id}"] .stop-card`).boundingBox();
+  assert.ok(box&&box.y>=0&&box.y+box.height<=viewport.height,`${id} card fully on screen after ${key}`);
+  assert.deepEqual(await activeMarkers(page),[id],`${id}'s marker is marked current`);
+  assert.equal(await focused(page),id,`focus stays on ${id}'s marker after ${key}`);
+  await page.screenshot({path:path.join(out,`keyboard-${tag(viewport)}-${i+1}-${id}-${key}.png`)});
+  chosen.push({marker:id,key,landed:s.stopId,y:s.y});
+ }
+ await noSideways(page);
+ await page.waitForTimeout(400);await context.close();
+ finish(viewport,errors,failed);
+ report.views.push({viewport,keyboard:{names,tabOrder:order,tabPresses:presses,ring,chosen}});
+ const line=`PASS keyboard ${tag(viewport)}: 7 markers are <button type=button> named "Go to stop N of 7: <G-03 label>" in the accessibility tree; Tab reached all 7 in order (${presses} presses) with a ${ring.width}px ${ring.style} focus ring, Shift+Tab walks back; Enter/Space on each (order ${chosen.map(c=>c.marker+' '+c.key).join(', ')}) scrolled to that stop with its card fully on screen and focus kept on the marker; ${errors.length} console errors; ${failed.length} failed requests`;
+ report.lines.push(line);console.log(line);
+}
+
 try{
  if(!GROUPS.includes(group))throw Error(`Unknown group ${group}; known: ${GROUPS.join(' ')}`);
  server=await startServer();report.base=server.base;
@@ -290,6 +358,7 @@ try{
   else if(group==='fallback')await fallback(viewport);
   else if(group==='cards')await cards(viewport);
   else if(group==='map')await journeyMap(viewport);
+  else if(group==='keyboard')await keyboard(viewport);
  }
  report.pass=true;
 }catch(error){report.failure=error.stack||String(error);process.exitCode=1;console.error('FAIL '+group+': '+report.failure);}
