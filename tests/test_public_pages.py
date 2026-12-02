@@ -6,7 +6,7 @@ from app.experience.public import public_context
 
 
 def test_empty_public_pages(client):
-    for path in ['/packages', '/gallery', '/testimonials', '/about', '/faq', '/contact']:
+    for path in ['/packages', '/gallery', '/testimonials', '/about', '/why-us', '/faq', '/contact']:
         r = client.get(path)
         assert r.status_code == 200
         text = r.get_data(as_text=True)
@@ -83,3 +83,15 @@ def test_homepage_and_commerce_still_use_their_own_shell(client):
     assert 'css/public.css' in login
     assert 'css/workflows.css' in login
     assert 'cdn.tailwindcss.com' not in login
+
+
+def test_why_us_page(client):
+    r = client.get('/why-us')
+    assert r.status_code == 200
+    text = r.get_data(as_text=True)
+    assert 'Same run.<br>Different film.' in text
+    assert 'css/difference.css' in text and 'js/difference.js' in text
+    assert 'images/difference/phone-look.jpg' in text
+    assert text.count('class="diff-row"') == 9
+    assert 'href="/why-us" aria-current="page"' in text
+    assert '/why-us' in client.get('/about').get_data(as_text=True)

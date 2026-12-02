@@ -1,0 +1,78 @@
+{% extends 'public_base.html' %}
+{% from 'includes/public_macros.html' import eyebrow with context %}
+{% block page_title %}What Makes Us Different — Momentum Clips{% endblock %}
+{% block title %}What Makes Us Different — Momentum Clips{% endblock %}
+{% block meta_description %}Phone footage vs. Momentum Clips: stabilised 4K on a gimbal, 360 cameras, log footage with a colour grade and a professional edit, filmed at the best spots in Bansko.{% endblock %}
+{% block extra_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/difference.css', v='1') }}">{% endblock %}
+{% block page_content %}
+<header class="ap-intro"><div>{{ eyebrow('05','What makes us different') }}<h1>Same run.<br>Different film.</h1></div><p>Most days on the mountain end up as a few shaky clips on someone’s phone. Here’s what changes when we film it.</p></header>
+
+<figure class="diff-compare">
+ <div class="diff-stage" data-diff-stage>
+  <div class="diff-layer diff-film">
+   <img src="{{ url_for('static', filename='images/hero_2.jpg') }}" alt="A snowboarder in the air, filmed in sharp, stabilised 4K with graded colour">
+   <span class="diff-tag diff-tag-film">Momentum Clips</span>
+   <span class="diff-hud diff-hud-spec">4K · STABILISED · GRADED</span>
+  </div>
+  <div class="diff-layer diff-phone" aria-hidden="true">
+   <img src="{{ url_for('static', filename='images/difference/phone-look.jpg') }}" alt="">
+   <span class="diff-tag diff-tag-phone">On a phone</span>
+   <span class="diff-hud diff-hud-sent">Forwarded on WhatsApp</span>
+   <span class="diff-hud diff-hud-batt"><i></i>3%</span>
+   <span class="diff-hud diff-hud-rec">REC</span>
+  </div>
+  <input class="diff-range" type="range" min="0" max="100" value="50" aria-label="Drag to compare phone footage with Momentum Clips footage" data-diff-range>
+  <span class="diff-handle" aria-hidden="true"></span>
+ </div>
+ <figcaption><span>Drag to compare. Same moment, filmed two ways.</span><span>Phone side shows a typical phone clip after a few WhatsApp forwards.</span></figcaption>
+</figure>
+
+<section class="ap-section"><div class="ap-section-head"><h2>Phone clips<br>vs. our film.</h2><p>What filming on your phone usually looks like, and what we do instead.</p></div>
+ <div class="diff-table" role="table" aria-label="Filming on a phone compared with Momentum Clips">
+  <div class="diff-head" role="row"><span role="columnheader">#</span><span role="columnheader">Filmed on a phone</span><span role="columnheader">Filmed by Momentum Clips</span></div>
+
+  <div class="diff-row" role="row"><span class="diff-num" role="cell">01</span>
+   <div class="diff-cell diff-bad" role="cell"><span class="diff-label">On a phone</span><h3>Shaky footage</h3><p>Filmed one-handed on the move, so the picture jumps with every bump.</p></div>
+   <div class="diff-cell diff-good" role="cell"><span class="diff-label">Momentum Clips</span><h3>Smooth, stabilised 4K</h3><p>Filmed in 4K on a gimbal, then stabilised in the edit. The run looks as smooth as it felt.</p></div></div>
+
+  <div class="diff-row" role="row"><span class="diff-num" role="cell">02</span>
+   <div class="diff-cell diff-bad" role="cell"><span class="diff-label">On a phone</span><h3>Cold hands</h3><p>Gloves off to press record. Numb fingers by the second run.</p></div>
+   <div class="diff-cell diff-good" role="cell"><span class="diff-label">Momentum Clips</span><h3>Gloves stay on</h3><p>Our filmers handle the cameras. You just ride.</p></div></div>
+
+  <div class="diff-row" role="row"><span class="diff-num" role="cell">03</span>
+   <div class="diff-cell diff-bad" role="cell"><span class="diff-label">On a phone</span><h3>Phone dying</h3><p>The cold drains the battery fast. It often dies right before the best run of the day.</p></div>
+   <div class="diff-cell diff-good" role="cell"><span class="diff-label">Momentum Clips</span><h3>Your phone stays in your pocket</h3><p>We film on our own cameras, so your phone stays charged for the rest of the day.</p></div></div>
+
+  <div class="diff-row" role="row"><span class="diff-num" role="cell">04</span>
+   <div class="diff-cell diff-bad" role="cell"><span class="diff-label">On a phone</span><h3>Ruined by WhatsApp</h3><p>Every time the clip is sent on, it gets compressed again. After a few forwards it’s blurry and blocky.</p></div>
+   <div class="diff-cell diff-good" role="cell"><span class="diff-label">Momentum Clips</span><h3>Full 4K quality</h3><p>Filmed, graded and edited in 4K, so your film stays sharp on a big screen.</p></div></div>
+
+  <div class="diff-row" role="row"><span class="diff-num" role="cell">05</span>
+   <div class="diff-cell diff-bad" role="cell"><span class="diff-label">On a phone</span><h3>Basic transitions</h3><p>Clips stuck together with app presets, in the order they were filmed.</p></div>
+   <div class="diff-cell diff-good" role="cell"><span class="diff-label">Momentum Clips</span><h3>A professional edit</h3><p>Cut to music, with proper transitions and a storyline that follows your day on the mountain.</p></div></div>
+
+  <div class="diff-row" role="row"><span class="diff-num" role="cell">06</span>
+   <div class="diff-cell diff-bad" role="cell"><span class="diff-label">On a phone</span><h3>One angle</h3><p>Only what the phone was pointed at. If it missed the trick, the trick is gone.</p></div>
+   <div class="diff-cell diff-good" role="cell"><span class="diff-label">Momentum Clips</span><h3>360 camera equipment</h3><p>A 360 camera films every direction at once. We pick the best angle in the edit, so the moment is never missed.</p></div></div>
+
+  <div class="diff-row" role="row"><span class="diff-num" role="cell">07</span>
+   <div class="diff-cell diff-bad" role="cell"><span class="diff-label">On a phone</span><h3>Washed-out colour</h3><p>Bright snow blows out the sky and turns riders into dark shapes.</p></div>
+   <div class="diff-cell diff-good" role="cell"><span class="diff-label">Momentum Clips</span><h3>Shot in log, colour graded</h3><p>Log footage keeps the detail in bright snow and dark trees. Then we grade every clip so the colour looks like the day did.</p></div></div>
+
+  <div class="diff-row" role="row"><span class="diff-num" role="cell">08</span>
+   <div class="diff-cell diff-bad" role="cell"><span class="diff-label">On a phone</span><h3>Wherever you stopped</h3><p>Filmed at whatever spot the group happened to pull over.</p></div>
+   <div class="diff-cell diff-good" role="cell"><span class="diff-label">Momentum Clips</span><h3>The best spots on the mountain</h3><p>We ride Bansko all season. We know where the views, the light and the best lines are, and we take you there.</p></div></div>
+
+  <div class="diff-row" role="row"><span class="diff-num" role="cell">09</span>
+   <div class="diff-cell diff-bad" role="cell"><span class="diff-label">On a phone</span><h3>Someone stops riding</h3><p>One friend becomes the camera person and misses their own day.</p></div>
+   <div class="diff-cell diff-good" role="cell"><span class="diff-label">Momentum Clips</span><h3>Everyone rides</h3><p>Nobody in your group has to hold a phone. We follow you down and film the whole crew.</p></div></div>
+ </div>
+</section>
+
+<div class="ap-note"><span>Filmed in Bansko</span><span>4K &amp; 360 cameras</span><span>Shot in log, colour graded</span><span>Edited with a storyline</span></div>
+
+<section class="ap-section diff-kit"><div class="ap-section-head"><h2>The kit<br>behind the film.</h2><p>Professional cameras, and riders who know how to use them on the snow.</p></div><div class="ap-grid"><article class="ap-value">{{ eyebrow('01','360 camera') }}<h3>Every angle in one shot.</h3><p>The 360 camera films all around you at once. We choose the view after the run, so nothing is missed.</p></article><article class="ap-value">{{ eyebrow('02','4K on a gimbal') }}<h3>Smooth at speed.</h3><p>A 4K camera on a gimbal follows your line and keeps the shot steady, even on choppy snow.</p></article><article class="ap-value">{{ eyebrow('03','Log & colour grade') }}<h3>Colour that looks like the day.</h3><p>We shoot in log to keep the detail in the snow and the sky, then grade every clip before the edit.</p></article></div></section>
+
+<section class="ap-closing"><div><p class="ap-eyebrow">PUT THE PHONE AWAY</p><h2>You ride.<br>We film it.</h2><p>Tell us when you’re in Bansko and how you like to ride.</p></div><a class="exp-button" href="{{ url_for('main.packages') }}">Find your session <span aria-hidden="true">↗</span></a></section>
+{% endblock %}
+{% block extra_js %}{{ super() }}<script src="{{ url_for('static', filename='js/difference.js', v='1') }}" defer></script>{% endblock %}

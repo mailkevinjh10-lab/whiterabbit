@@ -44,6 +44,12 @@ def about():
     return render_template('about.html')
 
 
+@main_bp.route('/why-us')
+def why_us():
+    """What makes us different: phone footage vs. Momentum Clips"""
+    return render_template('why_us.html')
+
+
 @main_bp.route('/gallery')
 def gallery():
     """Video gallery page with filtering"""
